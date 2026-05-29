@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.example.archive.common.BusinessException;
 import com.example.archive.common.Result;
 import com.example.archive.common.ResultCode;
+import com.example.archive.dto.response.MaterialVO;
 import com.example.archive.entity.ArchiveMaterial;
 import com.example.archive.service.impl.MaterialService;
 import lombok.RequiredArgsConstructor;
@@ -43,7 +44,7 @@ public class MaterialController {
             @RequestParam(required = false) String materialType,
             @RequestParam(required = false) String reviewStatus,
             @RequestParam(required = false) String studentName) {
-        Page<ArchiveMaterial> p = materialService.page(page, size, materialType, reviewStatus, studentName);
+        Page<MaterialVO> p = materialService.page(page, size, materialType, reviewStatus, studentName);
         return Result.ok(Map.of("records", p.getRecords(), "total", p.getTotal(), "page", p.getCurrent(), "size", p.getSize()));
     }
 

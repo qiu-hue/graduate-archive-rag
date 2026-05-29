@@ -1,19 +1,24 @@
 package com.example.archive.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.example.archive.common.BusinessException;
 import com.example.archive.common.ResultCode;
+import com.example.archive.dto.response.MaterialVO;
 import com.example.archive.entity.ArchiveMaterial;
 import com.example.archive.entity.Student;
 import com.example.archive.mapper.ArchiveMaterialMapper;
 import com.example.archive.mapper.StudentMapper;
+import com.example.archive.mapper.UserMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
-import java.util.List;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -21,13 +26,24 @@ public class MaterialService {
 
     private final ArchiveMaterialMapper materialMapper;
     private final StudentMapper studentMapper;
+    private final UserMapper userMapper;
 
-    public Page<ArchiveMaterial> page(int page, int size, String materialType, String reviewStatus, String studentName) {
+    private static final Map<String, String> TYPE_LABELS = Map.of(
+        "GRADUATION_FORM", "毕业生登记表",
+        "PHYSICAL_EXAM", "体检表",
+        "INTERNSHIP_REPORT", "实习报告",
+        "REWARD_CERT", "奖励证书",
+        "DISCIPLINE_DOC", "处分文件",
+        "OTHER", "其他材料"
+    );
+
+    public Page<MaterialVO> page(int page, int size, String materialType, String reviewStatus, String studentName) {
         LambdaQueryWrapper<ArchiveMaterial> w = new LambdaQueryWrapper<>();
-        if (materialType != null) w.eq(ArchiveMaterial::getMaterialType, materialType);
-        if (reviewStatus != null) w.eq(ArchiveMaterial::getReviewStatus, reviewStatus);
+        if (StringUtils.hasText(materialType)) w.eq(ArchiveMaterial::getMaterialType, materialType);
+        if (StringUtils.hasText(reviewStatus)) w.eq(ArchiveMaterial::getReviewStatus, reviewStatus);
         w.orderByDesc(ArchiveMaterial::getCreatedAt);
-        return materialMapper.selectPage(new Page<>(page, size), w);
+        Page<ArchiveMaterial> raw = materialMapper.selectPage(new Page<>(page, size), w);
+        return toVoPage(raw);
     }
 
     public ArchiveMaterial getById(Long id) {
@@ -91,6 +107,51 @@ public class MaterialService {
         for (Long id : ids) {
             review(id, action, comment, reviewerId, role);
         }
+    }
+
+    private Page<MaterialVO> toVoPage(Page<ArchiveMaterial> raw) {
+        Page<MaterialVO> voPage = new Page<>(raw.getCurrent(), raw.getSize(), raw.getTotal());
+        if (raw.getRecords().isEmpty()) return voPage;
+
+        Set<Long> studentIds = raw.getRecords().stream().map(ArchiveMaterial::getStudentId).collect(Collectors.toSet());
+        Set<Long> userIds = raw.getRecords().stream().map(ArchiveMaterial::getUploadUserId).filter(Objects::nonNull).collect(Collectors.toSet());
+
+        Map<Long, Student> studentMap = studentMapper.selectBatchIds(studentIds).stream()
+                .collect(Collectors.toMap(Student::getId, s -> s));
+        Map<Long, String> userMap = userMapper.selectBatchIds(userIds).stream()
+                .collect(Collectors.toMap(u -> u.getId(), u -> u.getRealName()));
+
+        List<MaterialVO> vos = raw.getRecords().stream().map(m -> {
+            MaterialVO vo = new MaterialVO();
+            vo.setId(m.getId());
+            vo.setMaterialNo(m.getMaterialNo());
+            vo.setStudentId(m.getStudentId());
+            Student s = studentMap.get(m.getStudentId());
+            if (s != null) {
+                vo.setStudentName(s.getName());
+                vo.setStudentNoField(s.getStudentNo());
+                vo.setCollege(s.getCollege());
+            }
+            vo.setMaterialType(m.getMaterialType());
+            vo.setMaterialTypeLabel(TYPE_LABELS.getOrDefault(m.getMaterialType(), m.getMaterialType()));
+            vo.setFilePath(m.getFilePath());
+            vo.setFileName(m.getFileName());
+            vo.setFileSize(m.getFileSize());
+            vo.setUploadUserId(m.getUploadUserId());
+            vo.setUploadUserName(userMap.getOrDefault(m.getUploadUserId(), ""));
+            vo.setReviewStatus(m.getReviewStatus());
+            if (StringUtils.hasText(m.getPrecheckFlags())) {
+                vo.setPrecheckFlags(Arrays.asList(m.getPrecheckFlags().split(",")));
+            }
+            vo.setInitialReviewComment(m.getInitialReviewComment());
+            vo.setFinalReviewComment(m.getFinalReviewComment());
+            if (m.getInitialReviewTime() != null) vo.setInitialReviewTime(m.getInitialReviewTime().toString().replace("T", " "));
+            if (m.getFinalReviewTime() != null) vo.setFinalReviewTime(m.getFinalReviewTime().toString().replace("T", " "));
+            vo.setUploadTime(m.getCreatedAt());
+            return vo;
+        }).collect(Collectors.toList());
+        voPage.setRecords(vos);
+        return voPage;
     }
 
     private void checkArchiveStatus(Long studentId) {
