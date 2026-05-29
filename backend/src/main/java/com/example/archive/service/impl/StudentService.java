@@ -39,6 +39,10 @@ public class StudentService {
         return s;
     }
 
+    public void create(Student student) {
+        studentMapper.insert(student);
+    }
+
     public void delete(Long id) {
         Student s = getById(id);
         boolean hasGrades = gradeMapper.selectCount(new LambdaQueryWrapper<com.example.archive.entity.Grade>().eq(com.example.archive.entity.Grade::getStudentId, id)) > 0;

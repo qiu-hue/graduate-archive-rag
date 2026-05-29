@@ -57,8 +57,8 @@ import { useUserStore } from '@/stores/userStore'
 const userStore = useUserStore()
 
 const showStudentMenu = computed(() => !userStore.isStudent)
-const showMaterialMenu = computed(() => userStore.isCounselor || userStore.isReviewer || userStore.isArchivist)
-const showTransferMenu = computed(() => userStore.isStudent || userStore.isArchivist)
+const showMaterialMenu = computed(() => userStore.isCounselor || userStore.isReviewer || userStore.isArchivist || userStore.isAdmin)
+const showTransferMenu = computed(() => userStore.isStudent || userStore.isArchivist || userStore.isAdmin)
 </script>
 
 <style scoped>

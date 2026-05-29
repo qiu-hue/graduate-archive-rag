@@ -47,7 +47,7 @@
         </el-tab-pane>
 
         <el-tab-pane label="成绩" name="grade">
-          <el-table :data="mockGrades" stripe size="small" empty-text="暂无成绩">
+          <el-table :data="grades" stripe size="small" empty-text="暂无成绩">
             <el-table-column prop="courseName" label="课程名称" />
             <el-table-column prop="courseNature" label="性质" width="80" />
             <el-table-column prop="score" label="成绩" width="80" />
@@ -57,8 +57,8 @@
         </el-tab-pane>
 
         <el-tab-pane label="奖惩" name="reward">
-          <el-timeline v-if="mockRewards.length > 0">
-            <el-timeline-item v-for="r in mockRewards" :key="r.id" :timestamp="r.issueDate" placement="top"
+          <el-timeline v-if="rewards.length > 0">
+            <el-timeline-item v-for="r in rewards" :key="r.id" :timestamp="r.issueDate" placement="top"
               :color="r.type === '奖励' ? '#67C23A' : '#F56C6C'">
               <el-tag :type="r.type === '奖励' ? 'success' : 'danger'" size="small">{{ r.type }}</el-tag>
               <span style="margin-left: 8px; font-weight: 500;">{{ r.name }}</span>
@@ -76,6 +76,8 @@
 import { ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { getStudentDetail } from '@/api/student'
+import { getGradeList } from '@/api/grade'
+import { getRewardList } from '@/api/reward'
 import { ArrowLeft, CircleCheckFilled, WarningFilled } from '@element-plus/icons-vue'
 
 const route = useRoute()
@@ -90,27 +92,24 @@ const archiveItems = ref([
 ])
 
 const completenessNum = ref(2)
-
-const mockGrades = [
-  { courseName: '数据结构', courseNature: '必修', score: '92', credit: 4, semester: '2023-2024-1' },
-  { courseName: '操作系统', courseNature: '必修', score: '85', credit: 3.5, semester: '2023-2024-2' },
-  { courseName: '大学英语(四)', courseNature: '必修', score: 'A', credit: 2, semester: '2023-2024-1' }
-]
-
-const mockRewards = [
-  { id: 1, type: '奖励', name: '优秀学生奖学金', level: '校级', issuingUnit: 'XX大学学工部', issueDate: '2024-12-15' },
-  { id: 2, type: '奖励', name: 'ACM程序设计大赛二等奖', level: '省级', issuingUnit: 'XX省教育厅', issueDate: '2024-06-20' }
-]
+const grades = ref([])
+const rewards = ref([])
 
 onMounted(async () => {
   loading.value = true
-  const res = await getStudentDetail(route.params.id)
-  if (res.code === 200) {
-    student.value = res.data
+  const [studentRes, gradeRes, rewardRes] = await Promise.all([
+    getStudentDetail(route.params.id),
+    getGradeList({ studentId: Number(route.params.id), size: 50 }),
+    getRewardList({ studentId: Number(route.params.id), size: 50 })
+  ])
+  if (studentRes.code === 200) {
+    student.value = studentRes.data
     completenessNum.value = student.value.archiveStatus === '已归档' ? 3 : 2
     archiveItems.value[2].done = student.value.archiveStatus === '已归档'
     archiveItems.value[2].status = student.value.archiveStatus === '已归档' ? '已归档' : '待审核'
   }
+  if (gradeRes.code === 200) grades.value = gradeRes.data.records
+  if (rewardRes.code === 200) rewards.value = rewardRes.data.records
   loading.value = false
 })
 </script>

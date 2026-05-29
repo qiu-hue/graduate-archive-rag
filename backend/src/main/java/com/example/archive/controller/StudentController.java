@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -34,11 +35,19 @@ public class StudentController {
         return Result.ok(studentService.getById(id));
     }
 
-    @PostMapping
+    @PostMapping("/import")
     @PreAuthorize("hasRole('ADMIN')")
-    public Result<Void> create(@RequestBody Student student) {
-        studentService.getById(null); // placeholder
-        return Result.ok(null);
+    public Result<Map<String, Object>> batchImport(@RequestBody List<Student> students) {
+        int success = 0, fail = 0;
+        for (Student s : students) {
+            try {
+                studentService.create(s);
+                success++;
+            } catch (Exception e) {
+                fail++;
+            }
+        }
+        return Result.ok(Map.of("success", success, "fail", fail));
     }
 
     @DeleteMapping("/{id}")

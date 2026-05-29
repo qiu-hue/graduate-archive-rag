@@ -3,7 +3,7 @@ import axios from 'axios'
 const TOKEN_KEY = 'archive_token'
 
 const request = axios.create({
-  baseURL: '/api',
+  baseURL: 'http://localhost:8080/api',
   timeout: 30000,
   headers: { 'Content-Type': 'application/json' }
 })

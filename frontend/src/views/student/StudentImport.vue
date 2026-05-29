@@ -17,7 +17,7 @@
         <el-result icon="info" title="请先下载导入模板" sub-title="按模板格式填写学生信息后上传">
           <template #extra>
             <el-button type="primary" @click="step = 1">已下载，下一步</el-button>
-            <el-button>下载导入模板</el-button>
+            <el-button @click="downloadTemplate">下载导入模板</el-button>
           </template>
         </el-result>
       </div>
@@ -76,12 +76,21 @@
 <script setup>
 import { ref } from 'vue'
 import { UploadFilled } from '@element-plus/icons-vue'
+import { ElMessage } from 'element-plus'
 
 const step = ref(0)
 const fileReady = ref(false)
 const previewData = ref([])
 const successCount = ref(0)
 const failCount = ref(0)
+
+function downloadTemplate() {
+  const link = document.createElement('a')
+  link.href = '/template_student_import.xlsx'
+  link.download = '学生信息导入模板.xlsx'
+  link.click()
+  ElMessage.success('模板下载中')
+}
 
 function handleFileChange(file) {
   fileReady.value = true
