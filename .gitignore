@@ -1,0 +1,30 @@
+# === Java / Maven ===
+target/
+!.mvn/wrapper/maven-wrapper.jar
+*.class
+*.jar
+*.war
+*.log
+
+# === Node.js / Vue ===
+node_modules/
+dist/
+.vite/
+*.local
+.env.local
+.env.*.local
+
+# === IDE ===
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/
+
+# === OS ===
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# === 运行上传文件 ===
+upload-dir/
