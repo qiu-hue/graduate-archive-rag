@@ -36,6 +36,18 @@ public class MaterialService {
         return m;
     }
 
+    public void create(ArchiveMaterial material) {
+        materialMapper.insert(material);
+    }
+
+    public void delete(Long id) {
+        ArchiveMaterial m = getById(id);
+        if (!"待审核".equals(m.getReviewStatus()) && !"已退回".equals(m.getReviewStatus())) {
+            throw new BusinessException(ResultCode.BAD_REQUEST, "只能删除待审核或已退回的材料");
+        }
+        materialMapper.deleteById(id);
+    }
+
     @Transactional
     public void review(Long id, String action, String comment, Long reviewerId, String reviewerRole) {
         ArchiveMaterial m = getById(id);

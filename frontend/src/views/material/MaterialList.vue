@@ -75,7 +75,7 @@
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
-import { getMaterialList } from '@/api/material'
+import { getMaterialList, downloadMaterial } from '@/api/material'
 import { REVIEW_STATUS, MATERIAL_TYPES } from '@/utils/constants'
 import { useUserStore } from '@/stores/userStore'
 
@@ -103,7 +103,13 @@ async function fetchData() {
 function handleSearch() { query.page = 1; fetchData() }
 function handleReset() { query.materialType = ''; query.reviewStatus = ''; query.studentName = ''; query.page = 1; fetchData() }
 function showDetail(row) { current.value = row; drawerVisible.value = true }
-function handleDownload() { ElMessage.success('Mock: 开始下载') }
+async function handleDownload(row) {
+  const res = await downloadMaterial(row.id)
+  const url = window.URL.createObjectURL(res)
+  const a = document.createElement('a')
+  a.href = url; a.download = row.fileName; a.click()
+  window.URL.revokeObjectURL(url)
+}
 
 onMounted(() => fetchData())
 </script>

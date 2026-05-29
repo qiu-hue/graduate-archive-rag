@@ -15,3 +15,17 @@ export function reviewMaterial(id, action, comment) {
 export function batchReviewMaterials(ids, action, comment) {
   return request.put('/materials/batch-review', { ids, action, comment })
 }
+
+export function uploadMaterial(formData) {
+  return request.post('/materials/upload', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' }
+  })
+}
+
+export function deleteMaterial(id) {
+  return request.delete(`/materials/${id}`)
+}
+
+export function downloadMaterial(id) {
+  return request.get(`/materials/${id}/download`, { responseType: 'blob' })
+}

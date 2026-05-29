@@ -48,11 +48,14 @@
 
 <script setup>
 import { ref, reactive } from 'vue'
+import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { UploadFilled } from '@element-plus/icons-vue'
-import { mockStudents } from '@/mock/student'
-import { mockUploadMaterial } from '@/mock/material'
+import { uploadMaterial } from '@/api/material'
+import { getStudentList } from '@/api/student'
 import { MATERIAL_TYPES } from '@/utils/constants'
+
+const router = useRouter()
 
 const formRef = ref()
 const searching = ref(false)
@@ -70,12 +73,12 @@ const rules = {
   file: [{ required: true, message: '请上传文件', trigger: 'change' }]
 }
 
-function searchStudent(query) {
+async function searchStudent(q) {
+  if (!q) { studentOptions.value = []; return }
   searching.value = true
-  setTimeout(() => {
-    studentOptions.value = mockStudents.filter(s => s.name.includes(query) || s.studentNo.includes(query)).slice(0, 10)
-    searching.value = false
-  }, 300)
+  const res = await getStudentList({ name: q, size: 20 })
+  if (res.code === 200) studentOptions.value = res.data.records
+  searching.value = false
 }
 
 function formatSize(bytes) { return bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + 'MB' : (bytes / 1024).toFixed(0) + 'KB' }
@@ -96,9 +99,20 @@ async function handleUpload() {
   const valid = await formRef.value.validate().catch(() => false)
   if (!valid) return
   uploading.value = true
-  const res = await mockUploadMaterial()
+  const fd = new FormData()
+  fd.append('file', form.file)
+  fd.append('studentId', form.studentId)
+  fd.append('materialType', form.materialType)
+  try {
+    const res = await uploadMaterial(fd)
+    if (res.code === 200) {
+      ElMessage.success(`上传成功，材料编号: ${res.data.materialNo}`)
+      router.push('/materials')
+    }
+  } catch (e) {
+    ElMessage.error('上传失败')
+  }
   uploading.value = false
-  ElMessage.success('上传成功，材料已进入待审核队列')
 }
 </script>
 

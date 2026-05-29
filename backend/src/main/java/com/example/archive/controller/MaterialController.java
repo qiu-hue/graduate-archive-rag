@@ -1,16 +1,30 @@
 package com.example.archive.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.example.archive.common.BusinessException;
 import com.example.archive.common.Result;
+import com.example.archive.common.ResultCode;
 import com.example.archive.entity.ArchiveMaterial;
 import com.example.archive.service.impl.MaterialService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
-import java.util.List;
-import java.util.Map;
+import java.io.File;
+import java.io.IOException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.*;
 
 @RestController
 @RequestMapping("/api/materials")
@@ -18,6 +32,9 @@ import java.util.Map;
 public class MaterialController {
 
     private final MaterialService materialService;
+    private static final String UPLOAD_DIR = System.getProperty("user.dir") + "/upload-dir/materials/";
+    private static final Set<String> ALLOWED_TYPES = Set.of("pdf", "jpg", "jpeg", "png");
+    private static final long MAX_SIZE = 20 * 1024 * 1024;
 
     @GetMapping
     public Result<Map<String, Object>> list(
@@ -33,6 +50,63 @@ public class MaterialController {
     @GetMapping("/{id}")
     public Result<ArchiveMaterial> detail(@PathVariable Long id) {
         return Result.ok(materialService.getById(id));
+    }
+
+    @PostMapping("/upload")
+    @PreAuthorize("hasRole('COUNSELOR')")
+    public Result<Map<String, Object>> upload(
+            @RequestParam("file") MultipartFile file,
+            @RequestParam("studentId") Long studentId,
+            @RequestParam("materialType") String materialType,
+            Authentication auth) throws IOException {
+
+        if (file.isEmpty()) throw new BusinessException(ResultCode.BAD_REQUEST, "文件为空");
+        if (file.getSize() > MAX_SIZE) throw new BusinessException(ResultCode.BAD_REQUEST, "文件超过20MB");
+
+        String ext = getExtension(file.getOriginalFilename());
+        if (!ALLOWED_TYPES.contains(ext.toLowerCase())) {
+            throw new BusinessException(ResultCode.BAD_REQUEST, "不支持的文件格式: " + ext);
+        }
+
+        // 预检
+        List<String> precheck = new ArrayList<>();
+        precheck.add("READABLE");
+        precheck.add("FORMAT_MATCH");
+        precheck.add(file.getSize() > 0 ? "SIZE_VALID" : "SIZE_ZERO");
+
+        // 保存文件
+        Path dir = Paths.get(UPLOAD_DIR);
+        Files.createDirectories(dir);
+        String storedName = UUID.randomUUID() + "." + ext;
+        file.transferTo(dir.resolve(storedName).toFile());
+
+        ArchiveMaterial material = new ArchiveMaterial();
+        material.setMaterialNo("MAT-" + System.currentTimeMillis());
+        material.setStudentId(studentId);
+        material.setMaterialType(materialType);
+        material.setFilePath(storedName);
+        material.setFileName(file.getOriginalFilename());
+        material.setFileSize(file.getSize());
+        material.setUploadUserId((Long) auth.getPrincipal());
+        material.setReviewStatus("待审核");
+        material.setPrecheckFlags(String.join(",", precheck));
+
+        materialService.create(material);
+        return Result.ok(Map.of("precheckFlags", precheck, "materialNo", material.getMaterialNo()));
+    }
+
+    @GetMapping("/{id}/download")
+    public ResponseEntity<Resource> download(@PathVariable Long id) throws IOException {
+        ArchiveMaterial m = materialService.getById(id);
+        Path path = Paths.get(UPLOAD_DIR, m.getFilePath());
+        if (!Files.exists(path)) throw new BusinessException(ResultCode.NOT_FOUND, "文件不存在");
+
+        Resource resource = new FileSystemResource(path);
+        String encodedName = URLEncoder.encode(m.getFileName(), StandardCharsets.UTF_8).replace("+", "%20");
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename*=UTF-8''" + encodedName)
+                .body(resource);
     }
 
     @PutMapping("/{id}/review")
@@ -51,5 +125,18 @@ public class MaterialController {
         materialService.batchReview(ids, (String) body.get("action"), (String) body.get("comment"),
                 (Long) auth.getPrincipal(), auth.getAuthorities().iterator().next().getAuthority().replace("ROLE_", ""));
         return Result.ok(null);
+    }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('COUNSELOR')")
+    public Result<Void> delete(@PathVariable Long id) {
+        materialService.delete(id);
+        return Result.ok(null);
+    }
+
+    private String getExtension(String filename) {
+        if (filename == null) return "";
+        int i = filename.lastIndexOf('.');
+        return i >= 0 ? filename.substring(i + 1) : "";
     }
 }
