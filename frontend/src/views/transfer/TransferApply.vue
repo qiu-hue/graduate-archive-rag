@@ -40,11 +40,16 @@
 <script setup>
 import { ref, reactive } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useRouter } from 'vue-router'
 import { UploadFilled } from '@element-plus/icons-vue'
+import { applyTransfer } from '@/api/transfer'
+import { useUserStore } from '@/stores/userStore'
 
+const router = useRouter()
+const userStore = useUserStore()
 const formRef = ref()
 const submitting = ref(false)
-const archiveStatus = ref('已归档') // Mock
+const archiveStatus = ref('已归档') // Mock，后续从学生详情获取
 
 const form = reactive({
   receiverUnit: '', receiverAddress: '', receiverContact: '', receiverPhone: '', file: null
@@ -61,9 +66,19 @@ async function handleSubmit() {
   const valid = await formRef.value.validate().catch(() => false)
   if (!valid) return
   submitting.value = true
-  await new Promise(r => setTimeout(r, 500))
+  const data = {
+    studentId: userStore.userInfo?.studentId || 1, // Mock: 毕业生关联的学生ID
+    receiverUnit: form.receiverUnit,
+    receiverAddress: form.receiverAddress,
+    receiverContact: form.receiverContact,
+    receiverPhone: form.receiverPhone
+  }
+  const res = await applyTransfer(data)
   submitting.value = false
-  ElMessage.success('调档申请已提交，请等待审核')
+  if (res.code === 200) {
+    ElMessage.success('调档申请已提交，请等待审核')
+    router.push('/transfer')
+  }
 }
 </script>
 

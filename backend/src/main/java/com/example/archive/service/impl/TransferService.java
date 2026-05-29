@@ -4,14 +4,20 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.example.archive.common.BusinessException;
 import com.example.archive.common.ResultCode;
+import com.example.archive.dto.response.TransferVO;
 import com.example.archive.entity.TransferRecord;
 import com.example.archive.entity.Student;
+import com.example.archive.entity.User;
 import com.example.archive.mapper.TransferRecordMapper;
 import com.example.archive.mapper.StudentMapper;
+import com.example.archive.mapper.UserMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.*;
+import java.util.stream.Collectors;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -19,18 +25,25 @@ public class TransferService {
 
     private final TransferRecordMapper transferMapper;
     private final StudentMapper studentMapper;
+    private final UserMapper userMapper;
 
-    public Page<TransferRecord> page(int page, int size, String status, String studentName) {
+    public Page<TransferVO> page(int page, int size, String status, String studentName) {
         LambdaQueryWrapper<TransferRecord> w = new LambdaQueryWrapper<>();
         if (status != null) w.eq(TransferRecord::getStatus, status);
         w.orderByDesc(TransferRecord::getCreatedAt);
-        return transferMapper.selectPage(new Page<>(page, size), w);
+        Page<TransferRecord> raw = transferMapper.selectPage(new Page<>(page, size), w);
+        return toVoPage(raw);
     }
 
     public TransferRecord getById(Long id) {
         TransferRecord t = transferMapper.selectById(id);
         if (t == null) throw new BusinessException(ResultCode.NOT_FOUND, "转递记录不存在");
         return t;
+    }
+
+    public TransferVO getVoById(Long id) {
+        TransferRecord t = getById(id);
+        return toVo(t);
     }
 
     public void apply(TransferRecord record, Long applicantId) {
@@ -88,5 +101,75 @@ public class TransferService {
         t.setStatus("已签收");
         t.setReceiveDate(LocalDateTime.now());
         transferMapper.updateById(t);
+    }
+
+    private Page<TransferVO> toVoPage(Page<TransferRecord> raw) {
+        Page<TransferVO> voPage = new Page<>(raw.getCurrent(), raw.getSize(), raw.getTotal());
+        if (raw.getRecords().isEmpty()) return voPage;
+
+        Set<Long> studentIds = raw.getRecords().stream().map(TransferRecord::getStudentId).collect(Collectors.toSet());
+        Set<Long> userIds = raw.getRecords().stream().map(TransferRecord::getApplicantId).collect(Collectors.toSet());
+
+        Map<Long, Student> studentMap = studentMapper.selectBatchIds(studentIds).stream()
+                .collect(Collectors.toMap(Student::getId, s -> s));
+        final Map<Long, String> userMap = userIds.isEmpty() ? Collections.emptyMap()
+                : userMapper.selectBatchIds(userIds).stream()
+                        .collect(Collectors.toMap(User::getId, User::getRealName));
+
+        List<TransferVO> vos = raw.getRecords().stream().map(r -> {
+            TransferVO vo = new TransferVO();
+            vo.setId(r.getId());
+            vo.setTransferNo(r.getTransferNo());
+            vo.setStudentId(r.getStudentId());
+            Student s = studentMap.get(r.getStudentId());
+            if (s != null) {
+                vo.setStudentName(s.getName());
+                vo.setStudentNoField(s.getStudentNo());
+                vo.setCollege(s.getCollege());
+            }
+            vo.setApplicantId(r.getApplicantId());
+            vo.setApplicantName(userMap.getOrDefault(r.getApplicantId(), ""));
+            vo.setReceiverUnit(r.getReceiverUnit());
+            vo.setReceiverAddress(r.getReceiverAddress());
+            vo.setReceiverContact(r.getReceiverContact());
+            vo.setReceiverPhone(r.getReceiverPhone());
+            vo.setStatus(r.getStatus());
+            vo.setExpressCompany(r.getExpressCompany());
+            vo.setExpressNo(r.getExpressNo());
+            vo.setShipDate(r.getShipDate());
+            vo.setReceiveDate(r.getReceiveDate());
+            vo.setReceiverSign(r.getReceiverSign());
+            vo.setApplyTime(r.getCreatedAt());
+            vo.setCreatedAt(r.getCreatedAt());
+            return vo;
+        }).collect(Collectors.toList());
+        voPage.setRecords(vos);
+        return voPage;
+    }
+
+    private TransferVO toVo(TransferRecord r) {
+        TransferVO vo = new TransferVO();
+        vo.setId(r.getId());
+        vo.setTransferNo(r.getTransferNo());
+        vo.setStudentId(r.getStudentId());
+        Student s = studentMapper.selectById(r.getStudentId());
+        if (s != null) {
+            vo.setStudentName(s.getName());
+            vo.setStudentNoField(s.getStudentNo());
+            vo.setCollege(s.getCollege());
+        }
+        vo.setApplicantId(r.getApplicantId());
+        vo.setReceiverUnit(r.getReceiverUnit());
+        vo.setReceiverAddress(r.getReceiverAddress());
+        vo.setReceiverContact(r.getReceiverContact());
+        vo.setReceiverPhone(r.getReceiverPhone());
+        vo.setStatus(r.getStatus());
+        vo.setExpressCompany(r.getExpressCompany());
+        vo.setExpressNo(r.getExpressNo());
+        vo.setShipDate(r.getShipDate());
+        vo.setReceiveDate(r.getReceiveDate());
+        vo.setApplyTime(r.getCreatedAt());
+        vo.setCreatedAt(r.getCreatedAt());
+        return vo;
     }
 }

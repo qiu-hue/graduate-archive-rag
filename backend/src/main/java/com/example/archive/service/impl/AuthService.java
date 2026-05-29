@@ -63,7 +63,8 @@ public class AuthService {
                 "realName", user.getRealName(),
                 "roleCode", role.getRoleCode(),
                 "college", user.getCollege() == null ? "" : user.getCollege(),
-                "mustChangePassword", user.getMustChangePassword()
+                "mustChangePassword", user.getMustChangePassword(),
+                "studentId", user.getStudentId() != null ? user.getStudentId() : 0
             )
         );
     }

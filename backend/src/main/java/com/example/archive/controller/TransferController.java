@@ -2,6 +2,7 @@ package com.example.archive.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.example.archive.common.Result;
+import com.example.archive.dto.response.TransferVO;
 import com.example.archive.entity.TransferRecord;
 import com.example.archive.service.impl.TransferService;
 import lombok.RequiredArgsConstructor;
@@ -24,13 +25,13 @@ public class TransferController {
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String studentName) {
-        Page<TransferRecord> p = transferService.page(page, size, status, studentName);
+        Page<TransferVO> p = transferService.page(page, size, status, studentName);
         return Result.ok(Map.of("records", p.getRecords(), "total", p.getTotal(), "page", p.getCurrent(), "size", p.getSize()));
     }
 
     @GetMapping("/{id}")
-    public Result<TransferRecord> detail(@PathVariable Long id) {
-        return Result.ok(transferService.getById(id));
+    public Result<TransferVO> detail(@PathVariable Long id) {
+        return Result.ok(transferService.getVoById(id));
     }
 
     @PostMapping("/apply")
@@ -70,7 +71,7 @@ public class TransferController {
 
     @GetMapping("/{id}/print-letter")
     @PreAuthorize("hasRole('ARCHIVIST')")
-    public Result<TransferRecord> printLetter(@PathVariable Long id) {
-        return Result.ok(transferService.getById(id));
+    public Result<TransferVO> printLetter(@PathVariable Long id) {
+        return Result.ok(transferService.getVoById(id));
     }
 }
