@@ -71,7 +71,7 @@
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
-import { mockGetStudentList } from '@/mock/student'
+import { getStudentList } from '@/api/student'
 import { STUDENT_STATUS } from '@/utils/constants'
 import { useUserStore } from '@/stores/userStore'
 
@@ -92,7 +92,7 @@ const query = reactive({
 
 async function fetchData() {
   loading.value = true
-  const res = await mockGetStudentList(query)
+  const res = await getStudentList(query)
   if (res.code === 200) {
     tableData.value = res.data.records
     total.value = res.data.total

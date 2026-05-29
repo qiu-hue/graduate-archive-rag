@@ -36,7 +36,7 @@
             <el-button v-if="row.status === '已寄出' && userStore.isArchivist" type="primary" link
               @click.stop="openShipDialog(row)">录入快递</el-button>
             <el-button v-if="row.status === '已寄出' && userStore.isArchivist" type="success" link
-              @click.stop="confirmReceive(row)">确认签收</el-button>
+              @click.stop="doConfirmReceive(row)">确认签收</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -87,7 +87,7 @@
 <script setup>
 import { ref, reactive, onMounted, computed } from 'vue'
 import { ElMessage } from 'element-plus'
-import { mockGetTransferList, mockTransfers } from '@/mock/transfer'
+import { getTransferList, reviewTransfer, organizeTransfer, shipTransfer, confirmReceive } from '@/api/transfer'
 import { TRANSFER_STATUS } from '@/utils/constants'
 import { useUserStore } from '@/stores/userStore'
 
@@ -119,7 +119,7 @@ function statusTagType(s) {
 
 async function fetchData() {
   loading.value = true
-  const res = await mockGetTransferList(query)
+  const res = await getTransferList(query)
   if (res.code === 200) { tableData.value = res.data.records; total.value = res.data.total }
   loading.value = false
 }
@@ -128,10 +128,10 @@ function handleSearch() { query.page = 1; fetchData() }
 function handleReset() { query.status = ''; query.studentName = ''; query.page = 1; fetchData() }
 function showDetail(row) { current.value = row; drawerVisible.value = true }
 function openShipDialog(row) { current.value = row; shipDialogVisible.value = true }
-function handleReview() { current.value.status = '审核通过'; ElMessage.success('审核通过'); fetchData() }
-function handleOrganize() { current.value.status = '整理中'; ElMessage.success('已进入整理阶段'); fetchData() }
-function doShip() { current.value.status = '已寄出'; current.value.expressCompany = shipForm.company; current.value.expressNo = shipForm.no; shipDialogVisible.value = false; ElMessage.success('已寄出'); fetchData() }
-function confirmReceive(row) { row.status = '已签收'; ElMessage.success('已确认签收'); fetchData() }
+async function handleReview() { await reviewTransfer(current.value.id, 'approve'); ElMessage.success('审核通过'); fetchData() }
+async function handleOrganize() { await organizeTransfer(current.value.id); ElMessage.success('已进入整理阶段'); fetchData() }
+async function doShip() { await shipTransfer(current.value.id, shipForm.company, shipForm.no); current.value.status = '已寄出'; shipDialogVisible.value = false; ElMessage.success('已寄出'); fetchData() }
+async function doConfirmReceive(row) { await confirmReceive(row.id); row.status = '已签收'; ElMessage.success('已确认签收'); fetchData() }
 
 onMounted(() => fetchData())
 </script>

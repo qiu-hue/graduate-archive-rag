@@ -75,9 +75,9 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import { mockMaterials } from '@/mock/material'
+import { ref, onMounted } from 'vue'
+import { ElMessage } from 'element-plus'
+import { getMaterialList, reviewMaterial, batchReviewMaterials } from '@/api/material'
 import { useUserStore } from '@/stores/userStore'
 
 const userStore = useUserStore()
@@ -90,15 +90,26 @@ const returnReason = ref('')
 const selected = ref([])
 const batchReturnDialog = ref(false)
 const batchReturnReason = ref('')
+const total = ref(0)
+const initialCount = ref(0)
+const finalCount = ref(0)
 
 const reviewStage = ref('initial')
 
-const initialCount = computed(() => mockMaterials.filter(m => m.reviewStatus === '待审核').length)
-const finalCount = computed(() => mockMaterials.filter(m => m.reviewStatus === '初审通过').length)
-
-function fetchData() {
-  const statusFilter = reviewStage.value === 'initial' ? '待审核' : '初审通过'
-  tableData.value = mockMaterials.filter(m => m.reviewStatus === statusFilter)
+async function fetchData() {
+  loading.value = true
+  const status = reviewStage.value === 'initial' ? '待审核' : '初审通过'
+  const res = await getMaterialList({ reviewStatus: status, page: 1, size: 100 })
+  if (res.code === 200) {
+    tableData.value = res.data.records
+    total.value = res.data.total
+  }
+  // 统计数
+  const r1 = await getMaterialList({ reviewStatus: '待审核', page: 1, size: 1 })
+  const r2 = await getMaterialList({ reviewStatus: '初审通过', page: 1, size: 1 })
+  initialCount.value = r1.data?.total || 0
+  finalCount.value = r2.data?.total || 0
+  loading.value = false
 }
 
 function selectRow(row) {
@@ -108,25 +119,33 @@ function selectRow(row) {
   returnReason.value = ''
 }
 
-function handleApprove() {
-  const newStatus = reviewStage.value === 'initial' ? '初审通过' : '已归档'
-  ElMessage.success(`审核通过 → ${newStatus}`)
+async function handleApprove() {
+  await reviewMaterial(current.value.id, 'approve', '')
+  ElMessage.success('审核通过')
   drawerVisible.value = false
-  current.value.reviewStatus = newStatus
   fetchData()
 }
 
 function showReturnInput() { returnVisible.value = !returnVisible.value }
-function handleReturn() {
+async function handleReturn() {
+  if (!returnReason.value) return ElMessage.warning('请填写退回原因')
+  await reviewMaterial(current.value.id, 'return', returnReason.value)
   ElMessage.success('已退回')
   drawerVisible.value = false
-  current.value.reviewStatus = '已退回'
   fetchData()
 }
 
-function batchApprove() { ElMessage.success(`批量通过 ${selected.value.length} 条`); fetchData() }
-function confirmBatchReturn() {
-  ElMessage.success(`批量退回 ${selected.value.length} 条`)
+async function batchApprove() {
+  const ids = selected.value.map(r => r.id)
+  await batchReviewMaterials(ids, 'approve', '')
+  ElMessage.success(`批量通过 ${ids.length} 条`)
+  fetchData()
+}
+
+async function confirmBatchReturn() {
+  const ids = selected.value.map(r => r.id)
+  await batchReviewMaterials(ids, 'return', batchReturnReason.value)
+  ElMessage.success(`批量退回 ${ids.length} 条`)
   batchReturnDialog.value = false
   batchReturnReason.value = ''
   fetchData()

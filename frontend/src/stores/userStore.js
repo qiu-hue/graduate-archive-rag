@@ -1,7 +1,6 @@
 import { defineStore } from 'pinia'
-import { mockLogin, mockGetUserInfo } from '@/mock/auth'
+import { login as apiLogin } from '@/api/auth'
 import { TOKEN_KEY } from '@/api/request'
-import { USE_MOCK } from '@/mock'
 
 export const useUserStore = defineStore('user', {
   state: () => ({
@@ -25,14 +24,14 @@ export const useUserStore = defineStore('user', {
 
   actions: {
     async login(username, password) {
-      if (USE_MOCK) {
-        const res = await mockLogin(username, password)
-        if (res.code === 200) {
-          this.token = res.data.token
-          this.userInfo = res.data.userInfo
-        }
-        return res
+      const res = await apiLogin(username, password)
+      if (res.code === 200) {
+        this.token = res.data.token
+        this.userInfo = res.data.userInfo
+        localStorage.setItem(TOKEN_KEY, res.data.token)
+        localStorage.setItem('archive_user', JSON.stringify(res.data.userInfo))
       }
+      return res
     },
 
     logout() {
@@ -43,12 +42,10 @@ export const useUserStore = defineStore('user', {
     },
 
     async fetchUserInfo() {
-      if (USE_MOCK) {
-        const res = await mockGetUserInfo()
-        if (res.code === 200) {
-          this.userInfo = res.data
-        }
-        return res
+      // Token 已含用户信息，无需额外请求
+      if (this.token && !this.userInfo) {
+        const cached = localStorage.getItem('archive_user')
+        if (cached) this.userInfo = JSON.parse(cached)
       }
     }
   }

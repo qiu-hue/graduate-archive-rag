@@ -75,7 +75,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
-import { mockGetStudentDetail } from '@/mock/student'
+import { getStudentDetail } from '@/api/student'
 import { ArrowLeft, CircleCheckFilled, WarningFilled } from '@element-plus/icons-vue'
 
 const route = useRoute()
@@ -104,7 +104,7 @@ const mockRewards = [
 
 onMounted(async () => {
   loading.value = true
-  const res = await mockGetStudentDetail(route.params.id)
+  const res = await getStudentDetail(route.params.id)
   if (res.code === 200) {
     student.value = res.data
     completenessNum.value = student.value.archiveStatus === '已归档' ? 3 : 2

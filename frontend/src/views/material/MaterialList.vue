@@ -75,7 +75,7 @@
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
-import { mockGetMaterialList } from '@/mock/material'
+import { getMaterialList } from '@/api/material'
 import { REVIEW_STATUS, MATERIAL_TYPES } from '@/utils/constants'
 import { useUserStore } from '@/stores/userStore'
 
@@ -95,7 +95,7 @@ function statusTagType(status) {
 
 async function fetchData() {
   loading.value = true
-  const res = await mockGetMaterialList(query)
+  const res = await getMaterialList(query)
   if (res.code === 200) { tableData.value = res.data.records; total.value = res.data.total }
   loading.value = false
 }

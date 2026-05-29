@@ -83,7 +83,7 @@
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
-import { mockStudents } from '@/mock/student'
+import { search as apiSearch } from '@/api/search'
 
 const tableData = ref([])
 const loading = ref(false)
@@ -100,15 +100,13 @@ const historyList = ref([
   { id: 3, keyword: '数学学院', count: 8, time: '昨天 16:40' }
 ])
 
-function fetchData() {
+async function fetchData() {
   loading.value = true
-  let list = mockStudents.filter(s => s.status !== '已删除')
-  if (query.name) list = list.filter(s => s.name.includes(query.name))
-  if (query.studentNo) list = list.filter(s => s.studentNo.includes(query.studentNo))
-  if (query.major) list = list.filter(s => s.major.includes(query.major))
-  if (query.college) list = list.filter(s => s.college === query.college)
-  total.value = list.length
-  tableData.value = list.slice((query.page - 1) * query.size, query.page * query.size)
+  const res = await apiSearch({ ...query })
+  if (res.code === 200) {
+    tableData.value = res.data.records
+    total.value = res.data.total
+  }
   loading.value = false
 }
 
