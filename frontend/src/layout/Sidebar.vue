@@ -45,13 +45,18 @@
         <el-icon><Search /></el-icon>
         <span>查询服务</span>
       </el-menu-item>
+
+      <el-menu-item v-if="userStore.isAdmin" index="/system/users">
+        <el-icon><Setting /></el-icon>
+        <span>用户管理</span>
+      </el-menu-item>
     </el-menu>
   </el-aside>
 </template>
 
 <script setup>
 import { computed } from 'vue'
-import { Monitor, User, Folder, Promotion, Search } from '@element-plus/icons-vue'
+import { Monitor, User, Folder, Promotion, Search, Setting } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/userStore'
 
 const userStore = useUserStore()

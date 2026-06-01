@@ -90,6 +90,18 @@ const routes = [
         name: 'SearchPage',
         component: () => import('@/views/search/SearchPage.vue'),
         meta: { title: '档案查询', roles: ['ADMIN', 'COUNSELOR', 'REVIEWER', 'ARCHIVIST', 'STUDENT'] }
+      },
+      {
+        path: 'system/users',
+        name: 'UserManage',
+        component: () => import('@/views/system/UserManage.vue'),
+        meta: { title: '用户管理', roles: ['ADMIN'] }
+      },
+      {
+        path: 'system/logs',
+        name: 'LogManage',
+        component: () => import('@/views/system/LogManage.vue'),
+        meta: { title: '系统日志', roles: ['ADMIN'] }
       }
     ]
   },
