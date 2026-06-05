@@ -8,8 +8,12 @@ import com.example.archive.entity.Student;
 import com.example.archive.mapper.StudentMapper;
 import com.example.archive.mapper.TransferRecordMapper;
 import com.example.archive.mapper.GradeMapper;
+import com.example.archive.entity.User;
 import com.example.archive.mapper.ArchiveMaterialMapper;
+import com.example.archive.mapper.RoleMapper;
+import com.example.archive.mapper.UserMapper;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -21,6 +25,9 @@ public class StudentService {
     private final GradeMapper gradeMapper;
     private final ArchiveMaterialMapper materialMapper;
     private final TransferRecordMapper transferMapper;
+    private final UserMapper userMapper;
+    private final RoleMapper roleMapper;
+    private final PasswordEncoder passwordEncoder;
 
     public Page<Student> page(int page, int size, String name, String studentNo, String college, String status) {
         LambdaQueryWrapper<Student> w = new LambdaQueryWrapper<>();
@@ -41,6 +48,17 @@ public class StudentService {
 
     public void create(Student student) {
         studentMapper.insert(student);
+        // 自动创建学生登录账号
+        User user = new User();
+        user.setUsername(student.getStudentNo());
+        user.setPassword(passwordEncoder.encode("123456"));
+        user.setRealName(student.getName());
+        user.setRoleId(5L); // STUDENT 角色 ID
+        user.setCollege(student.getCollege());
+        user.setStudentId(student.getId());
+        user.setMustChangePassword(false);
+        user.setStatus("正常");
+        userMapper.insert(user);
     }
 
     public void delete(Long id) {
