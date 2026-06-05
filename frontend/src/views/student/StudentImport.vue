@@ -56,7 +56,7 @@
         </el-table>
         <div style="text-align: center; margin-top: 24px;">
           <el-button @click="step = 1">返回重传</el-button>
-          <el-button type="primary" @click="step = 3">确认导入</el-button>
+          <el-button type="primary" @click="doImport">确认导入</el-button>
         </div>
       </div>
 
@@ -75,14 +75,20 @@
 
 <script setup>
 import { ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { UploadFilled } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
+import * as XLSX from 'xlsx'
+import { importStudents } from '@/api/student'
 
+const router = useRouter()
 const step = ref(0)
 const fileReady = ref(false)
 const previewData = ref([])
 const successCount = ref(0)
 const failCount = ref(0)
+const rawStudents = ref([])
+const uploading = ref(false)
 
 function downloadTemplate() {
   const link = document.createElement('a')
@@ -92,17 +98,56 @@ function downloadTemplate() {
   ElMessage.success('模板下载中')
 }
 
-function handleFileChange(file) {
-  fileReady.value = true
-  // Mock preview data
-  previewData.value = [
-    { studentNo: '20210031', name: '陈小明', gender: '男', college: '计算机学院', major: '软件工程', className: '软工2103', valid: true, errorMsg: '' },
-    { studentNo: '20210032', name: '林小红', gender: '女', college: '数学学院', major: '应用数学', className: '应数2101', valid: true, errorMsg: '' },
-    { studentNo: '', name: '', gender: '', college: '计算机学院', major: '', className: '', valid: false, errorMsg: '学号为空' },
-    { studentNo: '20210033', name: '黄大力', gender: '男', college: '物理学院', major: '物理学', className: '物理2102', valid: true, errorMsg: '' }
-  ]
-  successCount.value = previewData.value.filter(r => r.valid).length
-  failCount.value = previewData.value.filter(r => !r.valid).length
+function handleFileChange(uploadFile) {
+  const reader = new FileReader()
+  reader.onload = (e) => {
+    const wb = XLSX.read(e.target.result, { type: 'array' })
+    const ws = wb.Sheets[wb.SheetNames[0]]
+    const rows = XLSX.utils.sheet_to_json(ws)
+    if (rows.length === 0) { ElMessage.error('文件为空'); return }
+
+    const headers = Object.keys(rows[0])
+    const fieldMap = { '学号': 'studentNo', '姓名': 'name', '性别': 'gender', '学院': 'college', '专业': 'major', '班级': 'className', '入学年份': 'enrollmentYear', '毕业年份': 'graduationYear', '电话': 'phone', '邮箱': 'email' }
+
+    previewData.value = rows.map(r => {
+      const s = { valid: true, errorMsg: '' }
+      for (const [cn, en] of Object.entries(fieldMap)) {
+        s[en] = cn in r ? String(r[cn] || '') : ''
+      }
+      if (!s.studentNo) { s.valid = false; s.errorMsg = '学号为空' }
+      if (!s.name) { s.valid = false; s.errorMsg = '姓名为空' }
+      if (!s.college) { s.valid = false; s.errorMsg = '学院为空' }
+      return s
+    })
+    fileReady.value = true
+    successCount.value = previewData.value.filter(r => r.valid).length
+    failCount.value = previewData.value.filter(r => !r.valid).length
+    rawStudents.value = previewData.value.filter(r => r.valid)
+  }
+  reader.readAsArrayBuffer(uploadFile.raw)
+}
+
+async function doImport() {
+  if (rawStudents.value.length === 0) { ElMessage.warning('没有可导入的有效数据'); return }
+  uploading.value = true
+  const list = rawStudents.value.map(s => ({
+    studentNo: s.studentNo, name: s.name, gender: s.gender,
+    college: s.college, major: s.major, className: s.className,
+    enrollmentYear: parseInt(s.enrollmentYear) || 2021,
+    graduationYear: parseInt(s.graduationYear) || 2025,
+    phone: s.phone, email: s.email
+  }))
+  try {
+    const res = await importStudents(list)
+    if (res.code === 200) {
+      successCount.value = parseInt(res.data.success) || rawStudents.value.length
+      failCount.value = parseInt(res.data.fail) || 0
+      step.value = 3
+    }
+  } catch (e) {
+    ElMessage.error('导入失败: ' + (e.message || '服务器错误'))
+  }
+  uploading.value = false
 }
 </script>
 
