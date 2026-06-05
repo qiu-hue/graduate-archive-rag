@@ -53,7 +53,7 @@ const routes = [
         path: 'materials',
         name: 'MaterialList',
         component: () => import('@/views/material/MaterialList.vue'),
-        meta: { title: '材料列表', roles: ['COUNSELOR', 'REVIEWER', 'ARCHIVIST'] }
+        meta: { title: '材料列表', roles: ['ADMIN', 'COUNSELOR', 'REVIEWER', 'ARCHIVIST'] }
       },
       {
         path: 'materials/upload',
@@ -77,7 +77,7 @@ const routes = [
         path: 'transfer',
         name: 'TransferList',
         component: () => import('@/views/transfer/TransferList.vue'),
-        meta: { title: '转递记录', roles: ['ARCHIVIST', 'STUDENT'] }
+        meta: { title: '转递记录', roles: ['ADMIN', 'ARCHIVIST', 'STUDENT'] }
       },
       {
         path: 'transfer/letter/:id',
