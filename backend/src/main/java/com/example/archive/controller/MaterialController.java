@@ -6,7 +6,10 @@ import com.example.archive.common.Result;
 import com.example.archive.common.ResultCode;
 import com.example.archive.dto.response.MaterialVO;
 import com.example.archive.entity.ArchiveMaterial;
+import com.example.archive.entity.Student;
 import com.example.archive.service.impl.MaterialService;
+import com.example.archive.security.SecurityUtils;
+import com.example.archive.mapper.StudentMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
@@ -33,6 +36,7 @@ import java.util.*;
 public class MaterialController {
 
     private final MaterialService materialService;
+    private final StudentMapper studentMapper;
     private static final String UPLOAD_DIR = System.getProperty("user.dir") + "/upload-dir/materials/";
     private static final Set<String> ALLOWED_TYPES = Set.of("pdf", "jpg", "jpeg", "png");
     private static final long MAX_SIZE = 20 * 1024 * 1024;
@@ -54,7 +58,7 @@ public class MaterialController {
     }
 
     @PostMapping("/upload")
-    @PreAuthorize("hasRole('COUNSELOR')")
+    @PreAuthorize("hasAnyRole('ADMIN','COUNSELOR')")
     public Result<Map<String, Object>> upload(
             @RequestParam("file") MultipartFile file,
             @RequestParam("studentId") Long studentId,
@@ -67,6 +71,15 @@ public class MaterialController {
         String ext = getExtension(file.getOriginalFilename());
         if (!ALLOWED_TYPES.contains(ext.toLowerCase())) {
             throw new BusinessException(ResultCode.BAD_REQUEST, "不支持的文件格式: " + ext);
+        }
+
+        // 辅导员只能上传本学院学生的材料
+        if ("COUNSELOR".equals(SecurityUtils.getCurrentRole())) {
+            String userCollege = SecurityUtils.getCurrentCollege();
+            Student s = studentMapper.selectById(studentId);
+            if (s == null || !userCollege.equals(s.getCollege())) {
+                throw new BusinessException(ResultCode.FORBIDDEN, "只能上传本学院学生的材料");
+            }
         }
 
         // 预检
@@ -111,7 +124,7 @@ public class MaterialController {
     }
 
     @PutMapping("/{id}/review")
-    @PreAuthorize("hasAnyRole('REVIEWER','ARCHIVIST')")
+    @PreAuthorize("hasAnyRole('ADMIN','REVIEWER','ARCHIVIST')")
     public Result<Void> review(@PathVariable Long id, @RequestBody Map<String, String> body, Authentication auth) {
         materialService.review(id, body.get("action"), body.get("comment"),
                 (Long) auth.getPrincipal(), auth.getAuthorities().iterator().next().getAuthority().replace("ROLE_", ""));
@@ -119,7 +132,7 @@ public class MaterialController {
     }
 
     @PutMapping("/batch-review")
-    @PreAuthorize("hasAnyRole('REVIEWER','ARCHIVIST')")
+    @PreAuthorize("hasAnyRole('ADMIN','REVIEWER','ARCHIVIST')")
     public Result<Void> batchReview(@RequestBody Map<String, Object> body, Authentication auth) {
         @SuppressWarnings("unchecked")
         List<Long> ids = ((List<Integer>) body.get("ids")).stream().map(Long::valueOf).toList();
@@ -129,7 +142,7 @@ public class MaterialController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('COUNSELOR')")
+    @PreAuthorize("hasAnyRole('ADMIN','COUNSELOR')")
     public Result<Void> delete(@PathVariable Long id) {
         materialService.delete(id);
         return Result.ok(null);

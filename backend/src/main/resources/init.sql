@@ -207,17 +207,17 @@ INSERT INTO roles (role_name, role_code, description, permissions, is_preset) VA
 
 -- 测试用户（密码: 123456 的BCrypt密文）
 INSERT INTO users (username, password, real_name, role_id, college, must_change_password) VALUES
-('admin', '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOsl7iKTVKIUi', '王建国', 1, '', 0),
-('counselor1', '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOsl7iKTVKIUi', '李辅导员', 2, '计算机学院', 0),
-('reviewer1', '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOsl7iKTVKIUi', '张审核', 3, '计算机学院', 0),
-('archivist1', '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOsl7iKTVKIUi', '刘馆长', 4, '', 0),
-('student1', '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOsl7iKTVKIUi', '张同学', 5, '计算机学院', 0);
+('admin', '$2b$12$8taG0I8jeKH/j3TOJRFazOuqmDYWEl/VeJqGk9yfgKsnGwVk8JWiC', '王建国', 1, '', 0),
+('counselor1', '$2b$12$8taG0I8jeKH/j3TOJRFazOuqmDYWEl/VeJqGk9yfgKsnGwVk8JWiC', '李辅导员', 2, '计算机学院', 0),
+('reviewer1', '$2b$12$8taG0I8jeKH/j3TOJRFazOuqmDYWEl/VeJqGk9yfgKsnGwVk8JWiC', '张审核', 3, '计算机学院', 0),
+('archivist1', '$2b$12$8taG0I8jeKH/j3TOJRFazOuqmDYWEl/VeJqGk9yfgKsnGwVk8JWiC', '刘馆长', 4, '', 0),
+('student1', '$2b$12$8taG0I8jeKH/j3TOJRFazOuqmDYWEl/VeJqGk9yfgKsnGwVk8JWiC', '张同学', 5, '计算机学院', 0);
 
 -- 测试学生数据
 INSERT INTO students (student_no, name, gender, college, major, class_name, enrollment_year, graduation_year, phone, email, archive_status, status) VALUES
 ('20210001', '张三', '男', '计算机学院', '软件工程', '软件2101', 2021, 2025, '13800001001', 'zhangsan@university.edu.cn', '已归档', '正常'),
 ('20210002', '李四', '女', '数学学院', '应用数学', '应数2101', 2021, 2025, '13800001002', 'lisi@university.edu.cn', '未归档', '正常'),
 ('20210003', '王五', '男', '物理学院', '物理学', '物理2102', 2021, 2025, '13800001003', 'wangwu@university.edu.cn', '未归档', '正常'),
-('20210005', '孙七', '女', '文学院', '汉语言文学', '汉语言2101', 2021, 2025, '13800001005', 'sunqi@university.edu.cn', '已归档', '正常');
+('20210005', '孙七', '女', '计算机学院', '汉语言文学', '汉语言2101', 2021, 2025, '13800001005', 'sunqi@university.edu.cn', '已归档', '正常');
 
-UPDATE users SET student_id = 5 WHERE username = 'student1';
+UPDATE users SET student_id = 4 WHERE username = 'student1';

@@ -21,12 +21,14 @@ public class JwtUtil {
         this.expiration = expiration;
     }
 
-    public String generateToken(Long userId, String username, String roleCode) {
+    public String generateToken(Long userId, String username, String roleCode, String college, Long studentId) {
         Date now = new Date();
         return Jwts.builder()
                 .subject(username)
                 .claim("userId", userId)
                 .claim("role", roleCode)
+                .claim("college", college == null ? "" : college)
+                .claim("studentId", studentId == null ? 0L : studentId)
                 .issuedAt(now)
                 .expiration(new Date(now.getTime() + expiration * 1000))
                 .signWith(key)

@@ -18,8 +18,8 @@
           学生列表
         </el-menu-item>
         <el-menu-item v-if="userStore.isAdmin" index="/students/import">学生导入</el-menu-item>
-        <el-menu-item v-if="userStore.isCounselor" index="/grades/import">成绩导入</el-menu-item>
-        <el-menu-item v-if="userStore.isCounselor" index="/rewards/entry">奖惩录入</el-menu-item>
+        <el-menu-item v-if="userStore.isAdmin || userStore.isCounselor" index="/grades/import">成绩导入</el-menu-item>
+        <el-menu-item v-if="userStore.isAdmin || userStore.isCounselor" index="/rewards/entry">奖惩录入</el-menu-item>
       </el-sub-menu>
 
       <el-sub-menu v-if="showMaterialMenu" index="material">
@@ -28,8 +28,8 @@
           <span>材料管理</span>
         </template>
         <el-menu-item index="/materials">材料列表</el-menu-item>
-        <el-menu-item v-if="userStore.isCounselor" index="/materials/upload">上传材料</el-menu-item>
-        <el-menu-item v-if="userStore.isReviewer || userStore.isArchivist" index="/materials/review">材料审核</el-menu-item>
+        <el-menu-item v-if="userStore.isAdmin || userStore.isCounselor" index="/materials/upload">上传材料</el-menu-item>
+        <el-menu-item v-if="userStore.isAdmin || userStore.isReviewer || userStore.isArchivist" index="/materials/review">材料审核</el-menu-item>
       </el-sub-menu>
 
       <el-sub-menu v-if="showTransferMenu" index="transfer">
@@ -37,7 +37,7 @@
           <el-icon><Promotion /></el-icon>
           <span>转递管理</span>
         </template>
-        <el-menu-item v-if="userStore.isStudent" index="/transfer/apply">调档申请</el-menu-item>
+        <el-menu-item v-if="userStore.isAdmin || userStore.isStudent" index="/transfer/apply">调档申请</el-menu-item>
         <el-menu-item index="/transfer">转递记录</el-menu-item>
       </el-sub-menu>
 

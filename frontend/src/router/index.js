@@ -41,13 +41,13 @@ const routes = [
         path: 'grades/import',
         name: 'GradeImport',
         component: () => import('@/views/student/GradeImport.vue'),
-        meta: { title: '成绩导入', roles: ['COUNSELOR'] }
+        meta: { title: '成绩导入', roles: ['ADMIN', 'COUNSELOR'] }
       },
       {
         path: 'rewards/entry',
         name: 'RewardEntry',
         component: () => import('@/views/student/RewardEntry.vue'),
-        meta: { title: '奖惩录入', roles: ['COUNSELOR'] }
+        meta: { title: '奖惩录入', roles: ['ADMIN', 'COUNSELOR'] }
       },
       {
         path: 'materials',
@@ -59,19 +59,19 @@ const routes = [
         path: 'materials/upload',
         name: 'MaterialUpload',
         component: () => import('@/views/material/MaterialUpload.vue'),
-        meta: { title: '上传材料', roles: ['COUNSELOR'] }
+        meta: { title: '上传材料', roles: ['ADMIN', 'COUNSELOR'] }
       },
       {
         path: 'materials/review',
         name: 'MaterialReview',
         component: () => import('@/views/material/MaterialReview.vue'),
-        meta: { title: '材料审核', roles: ['REVIEWER', 'ARCHIVIST'] }
+        meta: { title: '材料审核', roles: ['ADMIN', 'REVIEWER', 'ARCHIVIST'] }
       },
       {
         path: 'transfer/apply',
         name: 'TransferApply',
         component: () => import('@/views/transfer/TransferApply.vue'),
-        meta: { title: '调档申请', roles: ['STUDENT'] }
+        meta: { title: '调档申请', roles: ['ADMIN', 'STUDENT'] }
       },
       {
         path: 'transfer',
@@ -83,7 +83,7 @@ const routes = [
         path: 'transfer/letter/:id',
         name: 'TransferLetter',
         component: () => import('@/views/transfer/TransferLetter.vue'),
-        meta: { title: '调档函打印', roles: ['ARCHIVIST'] }
+        meta: { title: '调档函打印', roles: ['ADMIN', 'ARCHIVIST'] }
       },
       {
         path: 'search',

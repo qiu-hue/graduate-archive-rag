@@ -12,6 +12,7 @@ import com.example.archive.entity.User;
 import com.example.archive.mapper.ArchiveMaterialMapper;
 import com.example.archive.mapper.RoleMapper;
 import com.example.archive.mapper.UserMapper;
+import com.example.archive.security.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -36,6 +37,13 @@ public class StudentService {
         if (StringUtils.hasText(studentNo)) w.like(Student::getStudentNo, studentNo);
         if (StringUtils.hasText(college)) w.eq(Student::getCollege, college);
         if (StringUtils.hasText(status)) w.eq(Student::getStatus, status);
+
+        String currentRole = SecurityUtils.getCurrentRole();
+        if ("COUNSELOR".equals(currentRole) || "REVIEWER".equals(currentRole)) {
+            String userCollege = SecurityUtils.getCurrentCollege();
+            if (StringUtils.hasText(userCollege)) w.eq(Student::getCollege, userCollege);
+        }
+
         w.orderByDesc(Student::getCreatedAt);
         return studentMapper.selectPage(new Page<>(page, size), w);
     }
@@ -51,7 +59,7 @@ public class StudentService {
         // 自动创建学生登录账号
         User user = new User();
         user.setUsername(student.getStudentNo());
-        user.setPassword(passwordEncoder.encode("123456"));
+        user.setPassword(passwordEncoder.encode("1"));
         user.setRealName(student.getName());
         user.setRoleId(5L); // STUDENT 角色 ID
         user.setCollege(student.getCollege());

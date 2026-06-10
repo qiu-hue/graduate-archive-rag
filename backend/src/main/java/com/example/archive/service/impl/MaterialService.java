@@ -11,6 +11,7 @@ import com.example.archive.entity.Student;
 import com.example.archive.mapper.ArchiveMaterialMapper;
 import com.example.archive.mapper.StudentMapper;
 import com.example.archive.mapper.UserMapper;
+import com.example.archive.security.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -41,6 +42,15 @@ public class MaterialService {
         LambdaQueryWrapper<ArchiveMaterial> w = new LambdaQueryWrapper<>();
         if (StringUtils.hasText(materialType)) w.eq(ArchiveMaterial::getMaterialType, materialType);
         if (StringUtils.hasText(reviewStatus)) w.eq(ArchiveMaterial::getReviewStatus, reviewStatus);
+
+        String currentRole = SecurityUtils.getCurrentRole();
+        if ("COUNSELOR".equals(currentRole) || "REVIEWER".equals(currentRole)) {
+            String userCollege = SecurityUtils.getCurrentCollege();
+            if (StringUtils.hasText(userCollege)) {
+                w.apply("student_id IN (SELECT id FROM students WHERE college = {0})", userCollege);
+            }
+        }
+
         w.orderByDesc(ArchiveMaterial::getCreatedAt);
         Page<ArchiveMaterial> raw = materialMapper.selectPage(new Page<>(page, size), w);
         return toVoPage(raw);

@@ -53,7 +53,7 @@ public class AuthService {
         userMapper.updateById(user);
 
         Role role = roleMapper.selectById(user.getRoleId());
-        String token = jwtUtil.generateToken(user.getId(), user.getUsername(), role.getRoleCode());
+        String token = jwtUtil.generateToken(user.getId(), user.getUsername(), role.getRoleCode(), user.getCollege(), user.getStudentId());
 
         return Map.of(
             "token", token,
