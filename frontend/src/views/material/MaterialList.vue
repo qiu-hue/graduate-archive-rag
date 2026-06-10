@@ -39,10 +39,11 @@
         </el-table-column>
         <el-table-column prop="uploadUserName" label="上传人" width="100" />
         <el-table-column prop="uploadTime" label="上传时间" width="170" />
-        <el-table-column label="操作" width="120" fixed="right">
+        <el-table-column label="操作" width="160" fixed="right">
           <template #default="{ row }">
             <el-button type="primary" link @click.stop="showDetail(row)">详情</el-button>
             <el-button link type="primary" @click.stop="handleDownload(row)">下载</el-button>
+            <el-button v-if="row.reviewStatus === '待审核' || row.reviewStatus === '已退回'" link type="danger" @click.stop="handleDelete(row)">删除</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -74,8 +75,8 @@
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
-import { ElMessage } from 'element-plus'
-import { getMaterialList, downloadMaterial } from '@/api/material'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { getMaterialList, downloadMaterial, deleteMaterial } from '@/api/material'
 import { REVIEW_STATUS, MATERIAL_TYPES } from '@/utils/constants'
 import { useUserStore } from '@/stores/userStore'
 
@@ -109,6 +110,15 @@ async function handleDownload(row) {
   const a = document.createElement('a')
   a.href = url; a.download = row.fileName; a.click()
   window.URL.revokeObjectURL(url)
+}
+
+async function handleDelete(row) {
+  try {
+    await ElMessageBox.confirm(`确认删除材料「${row.materialTypeLabel}」？`, '删除确认', { type: 'warning' })
+  } catch { return }
+  const res = await deleteMaterial(row.id)
+  if (res.code === 200) { ElMessage.success('已删除'); fetchData() }
+  else ElMessage.error(res.message || '删除失败')
 }
 
 onMounted(() => fetchData())

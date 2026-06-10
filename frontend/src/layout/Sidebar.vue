@@ -1,13 +1,16 @@
 <template>
-  <el-aside :width="'var(--sidebar-width)'" style="background: var(--sidebar-bg); border-right: 1px solid #eee;">
-    <div class="logo-area" @click="$router.push('/dashboard')" style="cursor: pointer;">
-      <span class="logo-text">档案管理系统</span>
+  <el-aside :width="'var(--sidebar-width)'" class="sidebar">
+    <div class="sidebar-title" @click="$router.push('/dashboard')">
+      毕业生档案管理系统
     </div>
-    <el-menu :default-active="$route.path" :collapse="false" background-color="transparent" router>
+
+    <el-menu :default-active="$route.path" router class="sidebar-menu">
       <el-menu-item index="/dashboard">
         <el-icon><Monitor /></el-icon>
         <span>仪表盘</span>
       </el-menu-item>
+
+      <div class="menu-sep" v-if="showStudentMenu"></div>
 
       <el-sub-menu v-if="showStudentMenu" index="student">
         <template #title>
@@ -22,6 +25,8 @@
         <el-menu-item v-if="userStore.isAdmin || userStore.isCounselor" index="/rewards/entry">奖惩录入</el-menu-item>
       </el-sub-menu>
 
+      <div class="menu-sep" v-if="showMaterialMenu"></div>
+
       <el-sub-menu v-if="showMaterialMenu" index="material">
         <template #title>
           <el-icon><Folder /></el-icon>
@@ -32,6 +37,8 @@
         <el-menu-item v-if="userStore.isAdmin || userStore.isReviewer || userStore.isArchivist" index="/materials/review">材料审核</el-menu-item>
       </el-sub-menu>
 
+      <div class="menu-sep" v-if="showTransferMenu"></div>
+
       <el-sub-menu v-if="showTransferMenu" index="transfer">
         <template #title>
           <el-icon><Promotion /></el-icon>
@@ -41,10 +48,14 @@
         <el-menu-item index="/transfer">转递记录</el-menu-item>
       </el-sub-menu>
 
+      <div class="menu-sep"></div>
+
       <el-menu-item index="/search">
         <el-icon><Search /></el-icon>
         <span>查询服务</span>
       </el-menu-item>
+
+      <div class="menu-sep" v-if="userStore.isAdmin"></div>
 
       <el-menu-item v-if="userStore.isAdmin" index="/system/users">
         <el-icon><Setting /></el-icon>
@@ -67,16 +78,44 @@ const showTransferMenu = computed(() => userStore.isStudent || userStore.isArchi
 </script>
 
 <style scoped>
-.logo-area {
-  height: var(--navbar-height);
+.sidebar {
+  background: var(--sidebar-bg);
+  border-right: 1px solid #eee;
   display: flex;
-  align-items: center;
-  padding: 0 20px;
-  border-bottom: 1px solid #eee;
+  flex-direction: column;
+  overflow-y: auto;
 }
-.logo-text {
-  font-size: 16px;
-  font-weight: 600;
-  color: #333;
+
+.sidebar-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #303133;
+  padding: 14px 20px 10px 20px;
+  cursor: pointer;
+  user-select: none;
+  letter-spacing: 0.5px;
+}
+
+.sidebar-menu {
+  border-right: none;
+  flex: 1;
+  padding: 0 8px;
+}
+
+.sidebar-menu :deep(.el-menu-item),
+.sidebar-menu :deep(.el-sub-menu__title) {
+  height: 40px;
+  line-height: 40px;
+  border-radius: 6px;
+  margin: 1px 0;
+}
+
+.sidebar-menu :deep(.el-menu-item .el-icon),
+.sidebar-menu :deep(.el-sub-menu__title .el-icon) {
+  font-size: 18px;
+}
+
+.menu-sep {
+  height: 6px;
 }
 </style>

@@ -38,10 +38,11 @@ public class MaterialService {
         "OTHER", "其他材料"
     );
 
-    public Page<MaterialVO> page(int page, int size, String materialType, String reviewStatus, String studentName) {
+    public Page<MaterialVO> page(int page, int size, String materialType, String reviewStatus, String studentName, Long studentId) {
         LambdaQueryWrapper<ArchiveMaterial> w = new LambdaQueryWrapper<>();
         if (StringUtils.hasText(materialType)) w.eq(ArchiveMaterial::getMaterialType, materialType);
         if (StringUtils.hasText(reviewStatus)) w.eq(ArchiveMaterial::getReviewStatus, reviewStatus);
+        if (studentId != null) w.eq(ArchiveMaterial::getStudentId, studentId);
 
         String currentRole = SecurityUtils.getCurrentRole();
         if ("COUNSELOR".equals(currentRole) || "REVIEWER".equals(currentRole)) {

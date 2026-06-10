@@ -1,18 +1,16 @@
 <template>
-  <el-header height="var(--navbar-height)" style="background: #fff; border-bottom: 1px solid #eee; display: flex; align-items: center; justify-content: space-between; padding: 0 20px;">
-    <div class="navbar-left">
-      <span class="navbar-title" style="cursor: pointer;" @click="$router.push('/dashboard')">毕业生档案管理系统</span>
-    </div>
-    <div class="navbar-right" style="display: flex; align-items: center; gap: 16px;">
+  <el-header class="navbar">
+    <div></div>
+    <div class="navbar-right">
       <el-badge :value="unreadCount" :hidden="unreadCount === 0">
         <el-icon :size="20" style="cursor: pointer;"><Bell /></el-icon>
       </el-badge>
       <el-dropdown trigger="click">
-        <div style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
-          <el-avatar :size="32" style="background: var(--el-color-primary);">
+        <div class="user-area">
+          <el-avatar :size="30" style="background: var(--el-color-primary);">
             {{ userStore.userInfo?.realName?.charAt(0) || 'U' }}
           </el-avatar>
-          <span style="font-size: 14px; color: #333;">{{ userStore.userInfo?.realName || '用户' }}</span>
+          <span class="user-name">{{ userStore.userInfo?.realName || '用户' }}</span>
           <el-icon><ArrowDown /></el-icon>
         </div>
         <template #dropdown>
@@ -54,3 +52,33 @@ function handleChangePassword() {
   }).catch(() => {})
 }
 </script>
+
+<style scoped>
+.navbar {
+  height: var(--navbar-height);
+  background: #fff;
+  border-bottom: 1px solid #eee;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+}
+
+.navbar-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.user-area {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.user-name {
+  font-size: 13px;
+  color: #333;
+}
+</style>

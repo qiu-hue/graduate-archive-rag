@@ -47,8 +47,9 @@ public class MaterialController {
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(required = false) String materialType,
             @RequestParam(required = false) String reviewStatus,
-            @RequestParam(required = false) String studentName) {
-        Page<MaterialVO> p = materialService.page(page, size, materialType, reviewStatus, studentName);
+            @RequestParam(required = false) String studentName,
+            @RequestParam(required = false) Long studentId) {
+        Page<MaterialVO> p = materialService.page(page, size, materialType, reviewStatus, studentName, studentId);
         return Result.ok(Map.of("records", p.getRecords(), "total", p.getTotal(), "page", p.getCurrent(), "size", p.getSize()));
     }
 

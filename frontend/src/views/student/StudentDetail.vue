@@ -30,19 +30,24 @@
       <el-tabs v-model="activeTab">
         <el-tab-pane label="档案袋" name="archive">
           <div class="archive-overview">
-            <div v-for="item in archiveItems" :key="item.name" class="archive-item">
+            <div v-for="item in archiveItems" :key="item.type" class="archive-item">
               <div class="item-icon">
-                <el-icon :size="24" :color="item.done ? '#67C23A' : '#E6A23C'"><component :is="item.done ? 'CircleCheckFilled' : 'WarningFilled'" /></el-icon>
+                <el-icon :size="24" :color="statusColor(item.status, true)">
+                  <component :is="item.status === '已归档' ? 'CircleCheckFilled' : item.status === '已退回' ? 'CircleCloseFilled' : 'WarningFilled'" />
+                </el-icon>
               </div>
               <div class="item-info">
-                <div class="item-name">{{ item.name }}</div>
-                <div class="item-meta">{{ item.status }} · {{ item.date || '—' }}</div>
+                <div class="item-name">{{ item.label }}</div>
+                <div class="item-meta">
+                  <el-tag :type="statusTagType(item.status)" size="small">{{ item.status }}</el-tag>
+                  <span style="margin-left: 8px; color: #999;">{{ item.fileName || '未上传' }}</span>
+                </div>
               </div>
             </div>
           </div>
           <el-divider />
           <div style="color: #999; font-size: 14px;">
-            档案齐备性：<strong :style="{ color: completenessNum >= 3 ? '#67C23A' : '#E6A23C' }">{{ student.archiveCompleteness || '2/3' }}</strong> 必需材料已归档
+            档案齐备性：<strong :style="{ color: completenessNum >= 3 ? '#67C23A' : '#E6A23C' }">{{ completenessNum }}/3</strong> 必需材料已归档
           </div>
         </el-tab-pane>
 
@@ -78,38 +83,61 @@ import { useRoute } from 'vue-router'
 import { getStudentDetail } from '@/api/student'
 import { getGradeList } from '@/api/grade'
 import { getRewardList } from '@/api/reward'
-import { ArrowLeft, CircleCheckFilled, WarningFilled } from '@element-plus/icons-vue'
+import { getMaterialList } from '@/api/material'
+import { ArrowLeft, CircleCheckFilled, CircleCloseFilled, WarningFilled } from '@element-plus/icons-vue'
+
+const REQUIRED_TYPES = [
+  { type: 'GRADUATION_FORM', label: '毕业生登记表' },
+  { type: 'PHYSICAL_EXAM', label: '体检表' },
+  { type: 'INTERNSHIP_REPORT', label: '实习报告' }
+]
 
 const route = useRoute()
 const loading = ref(false)
 const student = ref({})
 const activeTab = ref('archive')
-
-const archiveItems = ref([
-  { name: '毕业生登记表', done: true, status: '已归档', date: '2026-03-15' },
-  { name: '体检表', done: true, status: '已归档', date: '2026-03-18' },
-  { name: '实习报告', done: false, status: '待审核', date: '' }
-])
-
-const completenessNum = ref(2)
+const completenessNum = ref(0)
 const grades = ref([])
 const rewards = ref([])
+const archiveItems = ref(REQUIRED_TYPES.map(t => ({ ...t, status: '未上传', fileName: '' })))
+
+function statusTagType(status) {
+  const map = { '待审核': 'info', '初审通过': 'primary', '已归档': 'success', '已退回': 'danger', '未上传': '' }
+  return map[status] || ''
+}
+
+function statusColor(status, icon) {
+  const map = { '已归档': '#67C23A', '已退回': '#F56C6C', '未上传': '#C0C4CC' }
+  return map[status] || (icon ? '#E6A23C' : '')
+}
 
 onMounted(async () => {
   loading.value = true
-  const [studentRes, gradeRes, rewardRes] = await Promise.all([
-    getStudentDetail(route.params.id),
-    getGradeList({ studentId: Number(route.params.id), size: 50 }),
-    getRewardList({ studentId: Number(route.params.id), size: 50 })
+  const id = Number(route.params.id)
+
+  const [studentRes, gradeRes, rewardRes, materialRes] = await Promise.all([
+    getStudentDetail(id),
+    getGradeList({ studentId: id, size: 200 }),
+    getRewardList({ studentId: id, size: 200 }),
+    getMaterialList({ studentId: id, size: 50 })
   ])
-  if (studentRes.code === 200) {
-    student.value = studentRes.data
-    completenessNum.value = student.value.archiveStatus === '已归档' ? 3 : 2
-    archiveItems.value[2].done = student.value.archiveStatus === '已归档'
-    archiveItems.value[2].status = student.value.archiveStatus === '已归档' ? '已归档' : '待审核'
-  }
+
+  if (studentRes.code === 200) student.value = studentRes.data
+
   if (gradeRes.code === 200) grades.value = gradeRes.data.records
   if (rewardRes.code === 200) rewards.value = rewardRes.data.records
+
+  if (materialRes.code === 200) {
+    const matList = materialRes.data.records
+    archiveItems.value = REQUIRED_TYPES.map(t => {
+      const m = matList.find(v => v.materialType === t.type)
+      return m
+        ? { ...t, status: m.reviewStatus, fileName: m.fileName }
+        : { ...t, status: '未上传', fileName: '' }
+    })
+    completenessNum.value = matList.filter(v => v.reviewStatus === '已归档').length
+  }
+
   loading.value = false
 })
 </script>
@@ -119,5 +147,5 @@ onMounted(async () => {
 .archive-overview { display: flex; flex-direction: column; gap: 16px; }
 .archive-item { display: flex; align-items: center; gap: 16px; padding: 12px; background: #fafafa; border-radius: 6px; }
 .item-name { font-weight: 500; }
-.item-meta { font-size: 13px; color: #999; margin-top: 2px; }
+.item-meta { font-size: 13px; color: #999; margin-top: 4px; }
 </style>
