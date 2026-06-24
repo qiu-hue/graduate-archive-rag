@@ -170,14 +170,28 @@ public class StudentService {
         return rows;
     }
 
-    public Map<String, Long> lookupByStudentNos(List<String> studentNos) {
-        Map<String, Long> result = new LinkedHashMap<>();
+    public Map<String, Object> lookupByStudentNos(List<String> studentNos) {
+        Map<String, Object> result = new LinkedHashMap<>();
         if (studentNos == null || studentNos.isEmpty()) return result;
-        List<Student> students = studentMapper.selectList(new LambdaQueryWrapper<Student>()
-                .in(Student::getStudentNo, studentNos));
-        for (Student s : students) {
-            result.put(s.getStudentNo(), s.getId());
+        LambdaQueryWrapper<Student> w = new LambdaQueryWrapper<Student>()
+                .in(Student::getStudentNo, studentNos);
+        String currentRole = SecurityUtils.getCurrentRole();
+        if (AppConstants.Role.COUNSELOR.equals(currentRole) || AppConstants.Role.REVIEWER.equals(currentRole)) {
+            String userCollege = SecurityUtils.getCurrentCollege();
+            if (StringUtils.hasText(userCollege)) w.eq(Student::getCollege, userCollege);
         }
+        List<Student> students = studentMapper.selectList(w);
+        Map<String, Object> map = new LinkedHashMap<>();
+        for (Student s : students) {
+            Map<String, Object> info = new LinkedHashMap<>();
+            info.put("id", s.getId());
+            info.put("college", s.getCollege());
+            info.put("name", s.getName());
+            map.put(s.getStudentNo(), info);
+        }
+        result.put("students", map);
+        result.put("totalFound", students.size());
+        result.put("totalRequested", studentNos.size());
         return result;
     }
 

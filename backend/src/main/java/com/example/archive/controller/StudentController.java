@@ -39,7 +39,7 @@ public class StudentController {
     }
 
     @PostMapping("/lookup")
-    public Result<Map<String, Long>> lookup(@RequestBody Map<String, List<String>> body) {
+    public Result<Map<String, Object>> lookup(@RequestBody Map<String, List<String>> body) {
         List<String> studentNos = body.getOrDefault("studentNos", List.of());
         return Result.ok(studentService.lookupByStudentNos(studentNos));
     }

@@ -73,6 +73,8 @@ public class GradeController {
     public Result<Map<String, Object>> batchImport(@RequestBody List<Map<String, Object>> list) {
         int success = 0, fail = 0;
         List<String> failDetails = new ArrayList<>();
+        String currentRole = SecurityUtils.getCurrentRole();
+        String userCollege = SecurityUtils.getCurrentCollege();
         for (Map<String, Object> m : list) {
             try {
                 String studentNo = (String) m.get("studentNo");
@@ -80,6 +82,11 @@ public class GradeController {
                 if (s == null) {
                     fail++;
                     failDetails.add("学号 " + studentNo + " 不存在");
+                    continue;
+                }
+                if ("COUNSELOR".equals(currentRole) && StringUtils.hasText(userCollege) && !userCollege.equals(s.getCollege())) {
+                    fail++;
+                    failDetails.add("学号 " + studentNo + "(" + s.getName() + ") 不属于本学院(" + userCollege + ")，跳过");
                     continue;
                 }
                 Grade g = new Grade();
