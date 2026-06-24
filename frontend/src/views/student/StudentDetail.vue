@@ -1,11 +1,17 @@
 <template>
   <div v-loading="loading">
     <div class="page-header">
-      <el-button link @click="$router.back()"><el-icon><ArrowLeft /></el-icon> 返回列表</el-button>
+      <div>
+        <h2>{{ student.name || '学生档案详情' }}</h2>
+        <p class="page-subtitle">{{ student.studentNo || '-' }} · {{ student.college || '-' }} · {{ student.major || '-' }}</p>
+      </div>
+      <div class="header-actions">
+        <el-button link @click="$router.back()"><el-icon><ArrowLeft /></el-icon> 返回列表</el-button>
+      </div>
     </div>
 
-    <el-card shadow="never" style="margin-bottom: 16px;">
-      <template #header><span style="font-weight: 600;">学生基本信息</span></template>
+    <el-card shadow="never" class="content-card detail-card">
+      <template #header><span class="table-title">学生基本信息</span></template>
       <el-descriptions :column="3" border>
         <el-descriptions-item label="学号">{{ student.studentNo }}</el-descriptions-item>
         <el-descriptions-item label="姓名">{{ student.name }}</el-descriptions-item>
@@ -18,37 +24,64 @@
         <el-descriptions-item label="电话">{{ student.phone }}</el-descriptions-item>
         <el-descriptions-item label="邮箱">{{ student.email }}</el-descriptions-item>
         <el-descriptions-item label="档案状态">
-          <el-tag :type="student.archiveStatus === '已归档' ? 'success' : 'warning'" size="small">{{ student.archiveStatus }}</el-tag>
+          <el-tag :type="student.archiveStatus === ARCHIVE_STATUS.ARCHIVED ? 'success' : 'warning'" size="small">{{ student.archiveStatus }}</el-tag>
         </el-descriptions-item>
         <el-descriptions-item label="学生状态">
-          <el-tag :type="student.status === '正常' ? '' : student.status === '已离校' ? 'info' : 'danger'" size="small">{{ student.status }}</el-tag>
+          <el-tag :type="studentStatusTag(student.status)" size="small">{{ student.status }}</el-tag>
         </el-descriptions-item>
       </el-descriptions>
     </el-card>
 
-    <el-card shadow="never">
+    <el-card shadow="never" class="content-card">
       <el-tabs v-model="activeTab">
         <el-tab-pane label="档案袋" name="archive">
+          <div class="archive-summary">
+            <el-progress :percentage="student.archiveCompletenessRate || 0" :status="archiveProgressStatus" />
+            <div class="summary-text">
+              档案齐备性：
+              <strong :style="{ color: archiveComplete ? '#67C23A' : '#E6A23C' }">{{ student.archiveCompleteness || '0/3' }}</strong>
+              必需材料已归档
+            </div>
+            <div v-if="student.missingMaterials?.length" class="missing-text">
+              缺失材料：{{ student.missingMaterials.join('、') }}
+            </div>
+          </div>
+
+          <div class="archive-section-title">必需材料状态</div>
           <div class="archive-overview">
-            <div v-for="item in archiveItems" :key="item.type" class="archive-item">
+            <div v-for="item in archiveItems" :key="item.materialType" class="archive-item">
               <div class="item-icon">
-                <el-icon :size="24" :color="statusColor(item.status, true)">
-                  <component :is="item.status === '已归档' ? 'CircleCheckFilled' : item.status === '已退回' ? 'CircleCloseFilled' : 'WarningFilled'" />
+                <el-icon :size="24" :color="item.done ? '#67C23A' : '#E6A23C'">
+                  <component :is="item.done ? CircleCheckFilled : WarningFilled" />
                 </el-icon>
               </div>
               <div class="item-info">
-                <div class="item-name">{{ item.label }}</div>
-                <div class="item-meta">
-                  <el-tag :type="statusTagType(item.status)" size="small">{{ item.status }}</el-tag>
-                  <span style="margin-left: 8px; color: #999;">{{ item.fileName || '未上传' }}</span>
-                </div>
+                <div class="item-name">{{ item.name }}</div>
+                <div class="item-meta">{{ item.status }} · {{ item.date || '-' }}</div>
               </div>
             </div>
           </div>
-          <el-divider />
-          <div style="color: #999; font-size: 14px;">
-            档案齐备性：<strong :style="{ color: completenessNum >= 3 ? '#67C23A' : '#E6A23C' }">{{ completenessNum }}/3</strong> 必需材料已归档
-          </div>
+
+          <div class="archive-section-title material-title">档案材料清单</div>
+          <el-table :data="archiveMaterials" stripe empty-text="暂无档案材料">
+            <el-table-column prop="materialNo" label="材料编号" width="180" />
+            <el-table-column prop="materialTypeLabel" label="材料类型" width="150" />
+            <el-table-column prop="fileName" label="文件名称" min-width="180" show-overflow-tooltip />
+            <el-table-column label="文件大小" width="100">
+              <template #default="{ row }">{{ formatSize(row.fileSize) }}</template>
+            </el-table-column>
+            <el-table-column label="审核状态" width="110">
+              <template #default="{ row }">
+                <el-tag :type="materialStatusTag(row.reviewStatus)" size="small">{{ row.reviewStatus }}</el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column prop="uploadTime" label="上传时间" width="170" />
+            <el-table-column label="操作" width="90" fixed="right">
+              <template #default="{ row }">
+                <el-button type="primary" link @click="handleDownload(row)">下载</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
         </el-tab-pane>
 
         <el-tab-pane label="成绩" name="grade">
@@ -63,8 +96,13 @@
 
         <el-tab-pane label="奖惩" name="reward">
           <el-timeline v-if="rewards.length > 0">
-            <el-timeline-item v-for="r in rewards" :key="r.id" :timestamp="r.issueDate" placement="top"
-              :color="r.type === '奖励' ? '#67C23A' : '#F56C6C'">
+            <el-timeline-item
+              v-for="r in rewards"
+              :key="r.id"
+              :timestamp="r.issueDate"
+              placement="top"
+              :color="r.type === '奖励' ? '#67C23A' : '#F56C6C'"
+            >
               <el-tag :type="r.type === '奖励' ? 'success' : 'danger'" size="small">{{ r.type }}</el-tag>
               <span style="margin-left: 8px; font-weight: 500;">{{ r.name }}</span>
               <div style="color: #999; font-size: 13px; margin-top: 4px;">{{ r.level }} · {{ r.issuingUnit }}</div>
@@ -78,74 +116,125 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { getStudentDetail } from '@/api/student'
 import { getGradeList } from '@/api/grade'
 import { getRewardList } from '@/api/reward'
-import { getMaterialList } from '@/api/material'
-import { ArrowLeft, CircleCheckFilled, CircleCloseFilled, WarningFilled } from '@element-plus/icons-vue'
-
-const REQUIRED_TYPES = [
-  { type: 'GRADUATION_FORM', label: '毕业生登记表' },
-  { type: 'PHYSICAL_EXAM', label: '体检表' },
-  { type: 'INTERNSHIP_REPORT', label: '实习报告' }
-]
+import { downloadMaterial } from '@/api/material'
+import { ARCHIVE_STATUS, REVIEW_STATUS, STUDENT_STATUS } from '@/utils/constants'
+import { ArrowLeft, CircleCheckFilled, WarningFilled } from '@element-plus/icons-vue'
 
 const route = useRoute()
 const loading = ref(false)
 const student = ref({})
 const activeTab = ref('archive')
-const completenessNum = ref(0)
 const grades = ref([])
 const rewards = ref([])
-const archiveItems = ref(REQUIRED_TYPES.map(t => ({ ...t, status: '未上传', fileName: '' })))
 
-function statusTagType(status) {
-  const map = { '待审核': 'info', '初审通过': 'primary', '已归档': 'success', '已退回': 'danger', '未上传': '' }
-  return map[status] || ''
+const archiveItems = computed(() => student.value.archiveItems || [])
+const archiveMaterials = computed(() => student.value.archiveMaterials || [])
+const archiveComplete = computed(() => student.value.archiveCompletenessRate >= 100)
+const archiveProgressStatus = computed(() => (archiveComplete.value ? 'success' : undefined))
+
+function studentStatusTag(status) {
+  if (status === STUDENT_STATUS.NORMAL) return ''
+  if (status === STUDENT_STATUS.GRADUATED) return 'info'
+  return 'danger'
 }
 
-function statusColor(status, icon) {
-  const map = { '已归档': '#67C23A', '已退回': '#F56C6C', '未上传': '#C0C4CC' }
-  return map[status] || (icon ? '#E6A23C' : '')
+function materialStatusTag(status) {
+  if (status === REVIEW_STATUS.ARCHIVED) return 'success'
+  if (status === REVIEW_STATUS.RETURNED) return 'danger'
+  if (status === REVIEW_STATUS.INITIAL_PASSED) return 'primary'
+  return 'warning'
+}
+
+function formatSize(bytes) {
+  if (!bytes) return '-'
+  return bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1)}MB` : `${(bytes / 1024).toFixed(0)}KB`
+}
+
+async function handleDownload(row) {
+  const res = await downloadMaterial(row.id)
+  const url = window.URL.createObjectURL(res)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = row.fileName
+  a.click()
+  window.URL.revokeObjectURL(url)
 }
 
 onMounted(async () => {
   loading.value = true
-  const id = Number(route.params.id)
-
-  const [studentRes, gradeRes, rewardRes, materialRes] = await Promise.all([
-    getStudentDetail(id),
-    getGradeList({ studentId: id, size: 200 }),
-    getRewardList({ studentId: id, size: 200 }),
-    getMaterialList({ studentId: id, size: 50 })
-  ])
-
-  if (studentRes.code === 200) student.value = studentRes.data
-
-  if (gradeRes.code === 200) grades.value = gradeRes.data.records
-  if (rewardRes.code === 200) rewards.value = rewardRes.data.records
-
-  if (materialRes.code === 200) {
-    const matList = materialRes.data.records
-    archiveItems.value = REQUIRED_TYPES.map(t => {
-      const m = matList.find(v => v.materialType === t.type)
-      return m
-        ? { ...t, status: m.reviewStatus, fileName: m.fileName }
-        : { ...t, status: '未上传', fileName: '' }
-    })
-    completenessNum.value = matList.filter(v => v.reviewStatus === '已归档').length
+  try {
+    const [studentRes, gradeRes, rewardRes] = await Promise.all([
+      getStudentDetail(route.params.id),
+      getGradeList({ studentId: Number(route.params.id), size: 50 }),
+      getRewardList({ studentId: Number(route.params.id), size: 50 })
+    ])
+    if (studentRes.code === 200) student.value = studentRes.data
+    if (gradeRes.code === 200) grades.value = gradeRes.data.records
+    if (rewardRes.code === 200) rewards.value = rewardRes.data.records
+  } finally {
+    loading.value = false
   }
-
-  loading.value = false
 })
 </script>
 
 <style scoped>
-.page-header { margin-bottom: 16px; }
-.archive-overview { display: flex; flex-direction: column; gap: 16px; }
-.archive-item { display: flex; align-items: center; gap: 16px; padding: 12px; background: #fafafa; border-radius: 6px; }
-.item-name { font-weight: 500; }
-.item-meta { font-size: 13px; color: #999; margin-top: 4px; }
+.page-header {
+  margin-bottom: 16px;
+}
+
+.archive-summary {
+  margin-bottom: 16px;
+}
+
+.summary-text {
+  margin-top: 10px;
+  color: #666;
+  font-size: 14px;
+}
+
+.missing-text {
+  margin-top: 6px;
+  color: #e6a23c;
+  font-size: 13px;
+}
+
+.archive-overview {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.archive-section-title {
+  margin: 18px 0 12px;
+  font-weight: 700;
+  color: #253858;
+}
+
+.material-title {
+  margin-top: 22px;
+}
+
+.archive-item {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px;
+  background: #fafafa;
+  border-radius: 6px;
+}
+
+.item-name {
+  font-weight: 500;
+}
+
+.item-meta {
+  font-size: 13px;
+  color: #999;
+  margin-top: 2px;
+}
 </style>

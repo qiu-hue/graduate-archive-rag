@@ -1,6 +1,7 @@
 package com.example.archive.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.example.archive.common.AppConstants;
 import com.example.archive.common.BusinessException;
 import com.example.archive.common.Result;
 import com.example.archive.common.ResultCode;
@@ -8,6 +9,7 @@ import com.example.archive.dto.response.MaterialVO;
 import com.example.archive.entity.ArchiveMaterial;
 import com.example.archive.entity.Student;
 import com.example.archive.service.impl.MaterialService;
+import com.example.archive.service.impl.SystemLogService;
 import com.example.archive.security.SecurityUtils;
 import com.example.archive.mapper.StudentMapper;
 import lombok.RequiredArgsConstructor;
@@ -36,6 +38,7 @@ import java.util.*;
 public class MaterialController {
 
     private final MaterialService materialService;
+    private final SystemLogService systemLogService;
     private final StudentMapper studentMapper;
     private static final String UPLOAD_DIR = System.getProperty("user.dir") + "/upload-dir/materials/";
     private static final Set<String> ALLOWED_TYPES = Set.of("pdf", "jpg", "jpeg", "png");
@@ -47,9 +50,8 @@ public class MaterialController {
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(required = false) String materialType,
             @RequestParam(required = false) String reviewStatus,
-            @RequestParam(required = false) String studentName,
-            @RequestParam(required = false) Long studentId) {
-        Page<MaterialVO> p = materialService.page(page, size, materialType, reviewStatus, studentName, studentId);
+            @RequestParam(required = false) String studentName) {
+        Page<MaterialVO> p = materialService.page(page, size, materialType, reviewStatus, studentName);
         return Result.ok(Map.of("records", p.getRecords(), "total", p.getTotal(), "page", p.getCurrent(), "size", p.getSize()));
     }
 
@@ -75,7 +77,7 @@ public class MaterialController {
         }
 
         // 辅导员只能上传本学院学生的材料
-        if ("COUNSELOR".equals(SecurityUtils.getCurrentRole())) {
+        if (AppConstants.Role.COUNSELOR.equals(SecurityUtils.getCurrentRole())) {
             String userCollege = SecurityUtils.getCurrentCollege();
             Student s = studentMapper.selectById(studentId);
             if (s == null || !userCollege.equals(s.getCollege())) {
@@ -103,10 +105,11 @@ public class MaterialController {
         material.setFileName(file.getOriginalFilename());
         material.setFileSize(file.getSize());
         material.setUploadUserId((Long) auth.getPrincipal());
-        material.setReviewStatus("待审核");
+        material.setReviewStatus(AppConstants.ReviewStatus.PENDING);
         material.setPrecheckFlags(String.join(",", precheck));
 
         materialService.create(material);
+        systemLogService.record("CREATE", "MATERIAL", "上传材料：" + material.getMaterialNo() + "，学生ID=" + studentId);
         return Result.ok(Map.of("precheckFlags", precheck, "materialNo", material.getMaterialNo()));
     }
 
@@ -129,6 +132,7 @@ public class MaterialController {
     public Result<Void> review(@PathVariable Long id, @RequestBody Map<String, String> body, Authentication auth) {
         materialService.review(id, body.get("action"), body.get("comment"),
                 (Long) auth.getPrincipal(), auth.getAuthorities().iterator().next().getAuthority().replace("ROLE_", ""));
+        systemLogService.record("REVIEW", "MATERIAL", "审核材料：ID=" + id + "，动作=" + body.get("action"));
         return Result.ok(null);
     }
 
@@ -139,6 +143,7 @@ public class MaterialController {
         List<Long> ids = ((List<Integer>) body.get("ids")).stream().map(Long::valueOf).toList();
         materialService.batchReview(ids, (String) body.get("action"), (String) body.get("comment"),
                 (Long) auth.getPrincipal(), auth.getAuthorities().iterator().next().getAuthority().replace("ROLE_", ""));
+        systemLogService.record("REVIEW", "MATERIAL", "批量审核材料：" + ids.size() + " 条，动作=" + body.get("action"));
         return Result.ok(null);
     }
 
@@ -146,6 +151,7 @@ public class MaterialController {
     @PreAuthorize("hasAnyRole('ADMIN','COUNSELOR')")
     public Result<Void> delete(@PathVariable Long id) {
         materialService.delete(id);
+        systemLogService.record("DELETE", "MATERIAL", "删除材料：ID=" + id);
         return Result.ok(null);
     }
 

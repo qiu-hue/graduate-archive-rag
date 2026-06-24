@@ -19,3 +19,7 @@ export function resetPassword(id) {
 export function getRoles() {
   return request.get('/system/roles')
 }
+
+export function getLogs(params) {
+  return request.get('/system/logs', { params })
+}

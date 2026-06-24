@@ -2,6 +2,7 @@ package com.example.archive.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.example.archive.common.AppConstants;
 import com.example.archive.common.BusinessException;
 import com.example.archive.common.ResultCode;
 import com.example.archive.dto.response.TransferVO;
@@ -17,8 +18,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
-import java.util.*;
-import java.util.stream.Collectors;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -34,10 +37,10 @@ public class TransferService {
         if (status != null) w.eq(TransferRecord::getStatus, status);
 
         String currentRole = SecurityUtils.getCurrentRole();
-        if ("STUDENT".equals(currentRole)) {
+        if (AppConstants.Role.STUDENT.equals(currentRole)) {
             Long studentId = SecurityUtils.getCurrentStudentId();
             if (studentId != null && studentId > 0) w.eq(TransferRecord::getStudentId, studentId);
-        } else if ("COUNSELOR".equals(currentRole) || "REVIEWER".equals(currentRole)) {
+        } else if (AppConstants.Role.COUNSELOR.equals(currentRole) || AppConstants.Role.REVIEWER.equals(currentRole)) {
             String userCollege = SecurityUtils.getCurrentCollege();
             if (StringUtils.hasText(userCollege)) {
                 w.apply("student_id IN (SELECT id FROM students WHERE college = {0})", userCollege);
@@ -63,24 +66,39 @@ public class TransferService {
     public void apply(TransferRecord record, Long applicantId) {
         Student student = studentMapper.selectById(record.getStudentId());
         if (student == null) throw new BusinessException(ResultCode.NOT_FOUND, "学生不存在");
-        if (!"已归档".equals(student.getArchiveStatus())) {
+        if (!AppConstants.ArchiveStatus.ARCHIVED.equals(student.getArchiveStatus())) {
             throw new BusinessException(ResultCode.BAD_REQUEST, "档案未归档，无法申请调档");
         }
         record.setTransferNo("TF-" + System.currentTimeMillis());
         record.setApplicantId(applicantId);
-        record.setStatus("待审核");
+        record.setStatus(AppConstants.TransferStatus.PENDING);
         transferMapper.insert(record);
+    }
+
+    public String proofStoredName(TransferRecord record) {
+        String proof = record.getProofFilePath();
+        if (!StringUtils.hasText(proof)) return "";
+        int split = proof.indexOf("||");
+        return split >= 0 ? proof.substring(0, split) : proof;
+    }
+
+    public String proofOriginalName(TransferRecord record) {
+        String proof = record.getProofFilePath();
+        if (!StringUtils.hasText(proof)) return "";
+        int split = proof.indexOf("||");
+        if (split >= 0 && split + 2 < proof.length()) return proof.substring(split + 2);
+        return proof;
     }
 
     public void review(Long id, String action, Long reviewerId) {
         TransferRecord t = getById(id);
-        if (!"待审核".equals(t.getStatus())) {
+        if (!AppConstants.TransferStatus.PENDING.equals(t.getStatus())) {
             throw new BusinessException(ResultCode.BAD_REQUEST, "只能审核待审核的申请");
         }
         if ("approve".equals(action)) {
-            t.setStatus("审核通过");
+            t.setStatus(AppConstants.TransferStatus.APPROVED);
         } else {
-            t.setStatus("已退回");
+            t.setStatus(AppConstants.TransferStatus.RETURNED);
         }
         t.setReviewUserId(reviewerId);
         transferMapper.updateById(t);
@@ -88,19 +106,20 @@ public class TransferService {
 
     public void organize(Long id) {
         TransferRecord t = getById(id);
-        if (!"审核通过".equals(t.getStatus())) {
+        if (!AppConstants.TransferStatus.APPROVED.equals(t.getStatus())) {
             throw new BusinessException(ResultCode.BAD_REQUEST, "只能对审核通过的记录进行整理");
         }
-        t.setStatus("整理中");
+        t.setStatus(AppConstants.TransferStatus.ORGANIZING);
         transferMapper.updateById(t);
     }
 
     public void ship(Long id, String company, String expressNo) {
         TransferRecord t = getById(id);
-        if (!"已寄出".equals(t.getStatus()) && !"整理中".equals(t.getStatus())) {
+        if (!AppConstants.TransferStatus.SHIPPED.equals(t.getStatus())
+                && !AppConstants.TransferStatus.ORGANIZING.equals(t.getStatus())) {
             throw new BusinessException(ResultCode.BAD_REQUEST, "只能寄出整理中的档案");
         }
-        t.setStatus("已寄出");
+        t.setStatus(AppConstants.TransferStatus.SHIPPED);
         t.setExpressCompany(company);
         t.setExpressNo(expressNo);
         t.setShipDate(LocalDateTime.now());
@@ -109,10 +128,10 @@ public class TransferService {
 
     public void confirmReceive(Long id) {
         TransferRecord t = getById(id);
-        if (!"已寄出".equals(t.getStatus())) {
+        if (!AppConstants.TransferStatus.SHIPPED.equals(t.getStatus())) {
             throw new BusinessException(ResultCode.BAD_REQUEST, "只能签收已寄出的档案");
         }
-        t.setStatus("已签收");
+        t.setStatus(AppConstants.TransferStatus.RECEIVED);
         t.setReceiveDate(LocalDateTime.now());
         transferMapper.updateById(t);
     }
@@ -140,6 +159,8 @@ public class TransferService {
                 vo.setStudentName(s.getName());
                 vo.setStudentNoField(s.getStudentNo());
                 vo.setCollege(s.getCollege());
+                vo.setMajor(s.getMajor());
+                vo.setClassName(s.getClassName());
             }
             vo.setApplicantId(r.getApplicantId());
             vo.setApplicantName(userMap.getOrDefault(r.getApplicantId(), ""));
@@ -147,6 +168,7 @@ public class TransferService {
             vo.setReceiverAddress(r.getReceiverAddress());
             vo.setReceiverContact(r.getReceiverContact());
             vo.setReceiverPhone(r.getReceiverPhone());
+            fillProofInfo(vo, r);
             vo.setStatus(r.getStatus());
             vo.setExpressCompany(r.getExpressCompany());
             vo.setExpressNo(r.getExpressNo());
@@ -171,12 +193,15 @@ public class TransferService {
             vo.setStudentName(s.getName());
             vo.setStudentNoField(s.getStudentNo());
             vo.setCollege(s.getCollege());
+            vo.setMajor(s.getMajor());
+            vo.setClassName(s.getClassName());
         }
         vo.setApplicantId(r.getApplicantId());
         vo.setReceiverUnit(r.getReceiverUnit());
         vo.setReceiverAddress(r.getReceiverAddress());
         vo.setReceiverContact(r.getReceiverContact());
         vo.setReceiverPhone(r.getReceiverPhone());
+        fillProofInfo(vo, r);
         vo.setStatus(r.getStatus());
         vo.setExpressCompany(r.getExpressCompany());
         vo.setExpressNo(r.getExpressNo());
@@ -185,5 +210,14 @@ public class TransferService {
         vo.setApplyTime(r.getCreatedAt());
         vo.setCreatedAt(r.getCreatedAt());
         return vo;
+    }
+
+    private void fillProofInfo(TransferVO vo, TransferRecord record) {
+        String originalName = proofOriginalName(record);
+        vo.setProofFilePath(record.getProofFilePath());
+        vo.setProofFileName(originalName);
+        if (StringUtils.hasText(originalName) && originalName.contains(".")) {
+            vo.setProofFileExt(originalName.substring(originalName.lastIndexOf('.') + 1).toLowerCase());
+        }
     }
 }

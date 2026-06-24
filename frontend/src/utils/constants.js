@@ -20,17 +20,30 @@ export const STUDENT_STATUS = {
   DELETED: '已删除'
 }
 
+export const USER_STATUS = {
+  NORMAL: '正常',
+  DISABLED: '禁用'
+}
+
 export const ARCHIVE_STATUS = {
   NOT_ARCHIVED: '未归档',
   ARCHIVED: '已归档'
 }
 
 export const REVIEW_STATUS = {
-  PENDING: { label: '待审核', type: 'info' },
-  INITIAL_PASSED: { label: '初审通过', type: 'primary' },
-  FINAL_PASSED: { label: '终审通过', type: 'success' },
-  RETURNED: { label: '已退回', type: 'danger' },
-  ARCHIVED: { label: '已归档', type: 'success' }
+  PENDING: '待审核',
+  INITIAL_PASSED: '初审通过',
+  FINAL_PASSED: '终审通过',
+  RETURNED: '已退回',
+  ARCHIVED: '已归档'
+}
+
+export const REVIEW_STATUS_META = {
+  [REVIEW_STATUS.PENDING]: { label: REVIEW_STATUS.PENDING, type: 'info' },
+  [REVIEW_STATUS.INITIAL_PASSED]: { label: REVIEW_STATUS.INITIAL_PASSED, type: 'primary' },
+  [REVIEW_STATUS.FINAL_PASSED]: { label: REVIEW_STATUS.FINAL_PASSED, type: 'success' },
+  [REVIEW_STATUS.RETURNED]: { label: REVIEW_STATUS.RETURNED, type: 'danger' },
+  [REVIEW_STATUS.ARCHIVED]: { label: REVIEW_STATUS.ARCHIVED, type: 'success' }
 }
 
 export const TRANSFER_STATUS = {
@@ -40,6 +53,15 @@ export const TRANSFER_STATUS = {
   SHIPPED: '已寄出',
   RECEIVED: '已签收',
   RETURNED: '已退回'
+}
+
+export const TRANSFER_STATUS_META = {
+  [TRANSFER_STATUS.PENDING]: { label: TRANSFER_STATUS.PENDING, type: 'info' },
+  [TRANSFER_STATUS.APPROVED]: { label: TRANSFER_STATUS.APPROVED, type: 'primary' },
+  [TRANSFER_STATUS.ORGANIZING]: { label: TRANSFER_STATUS.ORGANIZING, type: 'warning' },
+  [TRANSFER_STATUS.SHIPPED]: { label: TRANSFER_STATUS.SHIPPED, type: '' },
+  [TRANSFER_STATUS.RECEIVED]: { label: TRANSFER_STATUS.RECEIVED, type: 'success' },
+  [TRANSFER_STATUS.RETURNED]: { label: TRANSFER_STATUS.RETURNED, type: 'danger' }
 }
 
 export const MATERIAL_TYPES = {

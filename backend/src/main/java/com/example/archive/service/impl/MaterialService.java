@@ -1,8 +1,8 @@
 package com.example.archive.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.example.archive.common.AppConstants;
 import com.example.archive.common.BusinessException;
 import com.example.archive.common.ResultCode;
 import com.example.archive.dto.response.MaterialVO;
@@ -18,7 +18,12 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
-import java.util.*;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -29,23 +34,16 @@ public class MaterialService {
     private final StudentMapper studentMapper;
     private final UserMapper userMapper;
 
-    private static final Map<String, String> TYPE_LABELS = Map.of(
-        "GRADUATION_FORM", "毕业生登记表",
-        "PHYSICAL_EXAM", "体检表",
-        "INTERNSHIP_REPORT", "实习报告",
-        "REWARD_CERT", "奖励证书",
-        "DISCIPLINE_DOC", "处分文件",
-        "OTHER", "其他材料"
-    );
-
-    public Page<MaterialVO> page(int page, int size, String materialType, String reviewStatus, String studentName, Long studentId) {
+    public Page<MaterialVO> page(int page, int size, String materialType, String reviewStatus, String studentName) {
         LambdaQueryWrapper<ArchiveMaterial> w = new LambdaQueryWrapper<>();
         if (StringUtils.hasText(materialType)) w.eq(ArchiveMaterial::getMaterialType, materialType);
         if (StringUtils.hasText(reviewStatus)) w.eq(ArchiveMaterial::getReviewStatus, reviewStatus);
-        if (studentId != null) w.eq(ArchiveMaterial::getStudentId, studentId);
+        if (StringUtils.hasText(studentName)) {
+            w.apply("student_id IN (SELECT id FROM students WHERE name LIKE {0})", "%" + studentName + "%");
+        }
 
         String currentRole = SecurityUtils.getCurrentRole();
-        if ("COUNSELOR".equals(currentRole) || "REVIEWER".equals(currentRole)) {
+        if (AppConstants.Role.COUNSELOR.equals(currentRole) || AppConstants.Role.REVIEWER.equals(currentRole)) {
             String userCollege = SecurityUtils.getCurrentCollege();
             if (StringUtils.hasText(userCollege)) {
                 w.apply("student_id IN (SELECT id FROM students WHERE college = {0})", userCollege);
@@ -69,7 +67,8 @@ public class MaterialService {
 
     public void delete(Long id) {
         ArchiveMaterial m = getById(id);
-        if (!"待审核".equals(m.getReviewStatus()) && !"已退回".equals(m.getReviewStatus())) {
+        if (!AppConstants.ReviewStatus.PENDING.equals(m.getReviewStatus())
+                && !AppConstants.ReviewStatus.RETURNED.equals(m.getReviewStatus())) {
             throw new BusinessException(ResultCode.BAD_REQUEST, "只能删除待审核或已退回的材料");
         }
         materialMapper.deleteById(id);
@@ -78,39 +77,43 @@ public class MaterialService {
     @Transactional
     public void review(Long id, String action, String comment, Long reviewerId, String reviewerRole) {
         ArchiveMaterial m = getById(id);
-        if (reviewerRole.equals("REVIEWER")) {
+        boolean shouldCheckArchiveStatus = false;
+        if (AppConstants.Role.REVIEWER.equals(reviewerRole)) {
             // 初审
-            if (!"待审核".equals(m.getReviewStatus())) {
+            if (!AppConstants.ReviewStatus.PENDING.equals(m.getReviewStatus())) {
                 throw new BusinessException(ResultCode.BAD_REQUEST, "只能审核待审核的材料");
             }
             if ("approve".equals(action)) {
-                m.setReviewStatus("初审通过");
+                m.setReviewStatus(AppConstants.ReviewStatus.INITIAL_PASSED);
                 m.setInitialReviewUserId(reviewerId);
                 m.setInitialReviewTime(LocalDateTime.now());
             } else {
-                m.setReviewStatus("已退回");
+                m.setReviewStatus(AppConstants.ReviewStatus.RETURNED);
                 m.setInitialReviewUserId(reviewerId);
                 m.setInitialReviewComment(comment);
                 m.setInitialReviewTime(LocalDateTime.now());
             }
         } else {
             // 终审
-            if (!"初审通过".equals(m.getReviewStatus())) {
+            if (!AppConstants.ReviewStatus.INITIAL_PASSED.equals(m.getReviewStatus())) {
                 throw new BusinessException(ResultCode.BAD_REQUEST, "只能审核初审通过的材料");
             }
             if ("approve".equals(action)) {
-                m.setReviewStatus("已归档");
+                m.setReviewStatus(AppConstants.ReviewStatus.ARCHIVED);
                 m.setFinalReviewUserId(reviewerId);
                 m.setFinalReviewTime(LocalDateTime.now());
-                checkArchiveStatus(m.getStudentId());
+                shouldCheckArchiveStatus = true;
             } else {
-                m.setReviewStatus("已退回");
+                m.setReviewStatus(AppConstants.ReviewStatus.RETURNED);
                 m.setFinalReviewUserId(reviewerId);
                 m.setFinalReviewComment(comment);
                 m.setFinalReviewTime(LocalDateTime.now());
             }
         }
         materialMapper.updateById(m);
+        if (shouldCheckArchiveStatus) {
+            checkArchiveStatus(m.getStudentId());
+        }
     }
 
     @Transactional
@@ -144,7 +147,7 @@ public class MaterialService {
                 vo.setCollege(s.getCollege());
             }
             vo.setMaterialType(m.getMaterialType());
-            vo.setMaterialTypeLabel(TYPE_LABELS.getOrDefault(m.getMaterialType(), m.getMaterialType()));
+            vo.setMaterialTypeLabel(AppConstants.MaterialType.LABELS.getOrDefault(m.getMaterialType(), m.getMaterialType()));
             vo.setFilePath(m.getFilePath());
             vo.setFileName(m.getFileName());
             vo.setFileSize(m.getFileSize());
@@ -166,16 +169,15 @@ public class MaterialService {
     }
 
     private void checkArchiveStatus(Long studentId) {
-        List<String> requiredTypes = List.of("GRADUATION_FORM", "PHYSICAL_EXAM", "INTERNSHIP_REPORT");
-        for (String type : requiredTypes) {
+        for (String type : AppConstants.MaterialType.REQUIRED_ARCHIVE_TYPES) {
             Long count = materialMapper.selectCount(new LambdaQueryWrapper<ArchiveMaterial>()
                     .eq(ArchiveMaterial::getStudentId, studentId)
                     .eq(ArchiveMaterial::getMaterialType, type)
-                    .eq(ArchiveMaterial::getReviewStatus, "已归档"));
+                    .eq(ArchiveMaterial::getReviewStatus, AppConstants.ReviewStatus.ARCHIVED));
             if (count == 0) return;
         }
         Student student = studentMapper.selectById(studentId);
-        student.setArchiveStatus("已归档");
+        student.setArchiveStatus(AppConstants.ArchiveStatus.ARCHIVED);
         studentMapper.updateById(student);
     }
 }

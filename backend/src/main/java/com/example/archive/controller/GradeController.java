@@ -8,6 +8,7 @@ import com.example.archive.entity.Student;
 import com.example.archive.mapper.GradeMapper;
 import com.example.archive.mapper.StudentMapper;
 import com.example.archive.security.SecurityUtils;
+import com.example.archive.service.impl.SystemLogService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
+import java.util.ArrayList;
 
 @RestController
 @RequestMapping("/api/grades")
@@ -24,6 +26,7 @@ public class GradeController {
 
     private final GradeMapper gradeMapper;
     private final StudentMapper studentMapper;
+    private final SystemLogService systemLogService;
 
     @GetMapping
     public Result<Map<String, Object>> list(
@@ -36,7 +39,16 @@ public class GradeController {
         if (semester != null) w.eq(Grade::getSemester, semester);
 
         String currentRole = SecurityUtils.getCurrentRole();
-        if ("COUNSELOR".equals(currentRole) || "REVIEWER".equals(currentRole)) {
+        if ("STUDENT".equals(currentRole)) {
+            Long currentStudentId = SecurityUtils.getCurrentStudentId();
+            if (currentStudentId == null || currentStudentId <= 0) {
+                return Result.fail(403, "当前账号未关联学生信息");
+            }
+            if (studentId != null && !currentStudentId.equals(studentId)) {
+                return Result.fail(403, "无权查看其他学生成绩");
+            }
+            w.eq(Grade::getStudentId, currentStudentId);
+        } else if ("COUNSELOR".equals(currentRole) || "REVIEWER".equals(currentRole)) {
             String userCollege = SecurityUtils.getCurrentCollege();
             if (StringUtils.hasText(userCollege)) {
                 w.apply("student_id IN (SELECT id FROM students WHERE college = {0})", userCollege);
@@ -52,6 +64,7 @@ public class GradeController {
     @PreAuthorize("hasAnyRole('ADMIN','COUNSELOR')")
     public Result<Void> create(@Valid @RequestBody Grade grade) {
         gradeMapper.insert(grade);
+        systemLogService.record("CREATE", "STUDENT", "新增成绩：学生ID=" + grade.getStudentId() + "，课程=" + grade.getCourseName());
         return Result.ok(null);
     }
 
@@ -59,11 +72,16 @@ public class GradeController {
     @PreAuthorize("hasAnyRole('ADMIN','COUNSELOR')")
     public Result<Map<String, Object>> batchImport(@RequestBody List<Map<String, Object>> list) {
         int success = 0, fail = 0;
+        List<String> failDetails = new ArrayList<>();
         for (Map<String, Object> m : list) {
             try {
                 String studentNo = (String) m.get("studentNo");
                 Student s = studentMapper.selectOne(new LambdaQueryWrapper<Student>().eq(Student::getStudentNo, studentNo));
-                if (s == null) { fail++; continue; }
+                if (s == null) {
+                    fail++;
+                    failDetails.add("学号 " + studentNo + " 不存在");
+                    continue;
+                }
                 Grade g = new Grade();
                 g.setStudentId(s.getId());
                 g.setCourseName((String) m.get("courseName"));
@@ -77,15 +95,23 @@ public class GradeController {
                 g.setSemester((String) m.get("semester"));
                 gradeMapper.insert(g);
                 success++;
-            } catch (Exception e) { fail++; }
+            } catch (org.springframework.dao.DuplicateKeyException e) {
+                fail++;
+                failDetails.add("学号 " + m.get("studentNo") + " 的课程 " + m.get("courseName") + " 已存在，跳过重复导入");
+            } catch (Exception e) {
+                fail++;
+                failDetails.add("学号 " + m.get("studentNo") + " 的课程 " + m.get("courseName") + " 导入失败：" + e.getMessage());
+            }
         }
-        return Result.ok(Map.of("success", success, "fail", fail));
+        systemLogService.record("IMPORT", "STUDENT", "导入成绩：成功 " + success + " 条，失败 " + fail + " 条");
+        return Result.ok(Map.of("success", success, "fail", fail, "failDetails", failDetails));
     }
 
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAnyRole('ADMIN','COUNSELOR')")
     public Result<Void> delete(@PathVariable Long id) {
         gradeMapper.deleteById(id);
+        systemLogService.record("DELETE", "STUDENT", "删除成绩：ID=" + id);
         return Result.ok(null);
     }
 }

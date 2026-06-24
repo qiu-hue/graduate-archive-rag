@@ -35,7 +35,7 @@ const routes = [
         path: 'students/:id',
         name: 'StudentDetail',
         component: () => import('@/views/student/StudentDetail.vue'),
-        meta: { title: '学生详情', roles: ['ADMIN', 'COUNSELOR', 'REVIEWER', 'ARCHIVIST'] }
+        meta: { title: '学生详情', roles: ['ADMIN', 'COUNSELOR', 'REVIEWER', 'ARCHIVIST', 'STUDENT'] }
       },
       {
         path: 'grades/import',
@@ -80,12 +80,6 @@ const routes = [
         meta: { title: '转递记录', roles: ['ADMIN', 'ARCHIVIST', 'STUDENT'] }
       },
       {
-        path: 'transfer/letter/:id',
-        name: 'TransferLetter',
-        component: () => import('@/views/transfer/TransferLetter.vue'),
-        meta: { title: '调档函打印', roles: ['ADMIN', 'ARCHIVIST'] }
-      },
-      {
         path: 'search',
         name: 'SearchPage',
         component: () => import('@/views/search/SearchPage.vue'),
@@ -104,6 +98,12 @@ const routes = [
         meta: { title: '系统日志', roles: ['ADMIN'] }
       }
     ]
+  },
+  {
+    path: '/transfer/letter/:id',
+    name: 'TransferLetter',
+    component: () => import('@/views/transfer/TransferLetter.vue'),
+    meta: { title: '调档函打印', roles: ['ADMIN', 'ARCHIVIST'] }
   },
   {
     path: '/403',

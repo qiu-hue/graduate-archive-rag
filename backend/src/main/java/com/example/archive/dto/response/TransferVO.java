@@ -11,6 +11,8 @@ public class TransferVO {
     private String studentName;
     private String studentNoField;
     private String college;
+    private String major;
+    private String className;
     private Long applicantId;
     private String applicantName;
     private String receiverUnit;
@@ -18,6 +20,8 @@ public class TransferVO {
     private String receiverContact;
     private String receiverPhone;
     private String proofFilePath;
+    private String proofFileName;
+    private String proofFileExt;
     private String status;
     private Long reviewUserId;
     private String expressCompany;

@@ -5,7 +5,7 @@ spring:
   datasource:
     url: jdbc:mysql://localhost:3306/graduate_archive?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai&createDatabaseIfNotExist=true
     username: root
-    password: ${DB_PASSWORD:11119999}
+    password: 11119999
     driver-class-name: com.mysql.cj.jdbc.Driver
 
   servlet:

@@ -2,6 +2,7 @@ package com.example.archive.controller;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.example.archive.common.AppConstants;
 import com.example.archive.common.Result;
 import com.example.archive.entity.Student;
 import com.example.archive.mapper.StudentMapper;
@@ -28,17 +29,17 @@ public class SearchController {
             @RequestParam(required = false) String major,
             @RequestParam(required = false) String college) {
         LambdaQueryWrapper<Student> w = new LambdaQueryWrapper<>();
-        w.ne(Student::getStatus, "已删除");
+        w.ne(Student::getStatus, AppConstants.StudentStatus.DELETED);
         if (StringUtils.hasText(name)) w.like(Student::getName, name);
         if (StringUtils.hasText(studentNo)) w.like(Student::getStudentNo, studentNo);
         if (StringUtils.hasText(major)) w.like(Student::getMajor, major);
         if (StringUtils.hasText(college)) w.eq(Student::getCollege, college);
 
         String role = SecurityUtils.getCurrentRole();
-        if ("STUDENT".equals(role)) {
+        if (AppConstants.Role.STUDENT.equals(role)) {
             Long studentId = SecurityUtils.getCurrentStudentId();
             if (studentId != null && studentId > 0) w.eq(Student::getId, studentId);
-        } else if ("COUNSELOR".equals(role) || "REVIEWER".equals(role)) {
+        } else if (AppConstants.Role.COUNSELOR.equals(role) || AppConstants.Role.REVIEWER.equals(role)) {
             String userCollege = SecurityUtils.getCurrentCollege();
             if (StringUtils.hasText(userCollege)) w.eq(Student::getCollege, userCollege);
         }

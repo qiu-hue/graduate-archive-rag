@@ -1,9 +1,10 @@
 import axios from 'axios'
 
 const TOKEN_KEY = 'archive_token'
+const USER_KEY = 'archive_user'
 
 const request = axios.create({
-  baseURL: 'http://localhost:8080/api',
+  baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
   timeout: 30000,
   headers: { 'Content-Type': 'application/json' }
 })
@@ -22,9 +23,15 @@ request.interceptors.request.use(
 request.interceptors.response.use(
   res => res.data,
   error => {
-    if (error.response?.status === 401) {
+    const status = error.response?.status
+    const message = error.response?.data?.message
+    const shouldRelogin = status === 401 || (status === 403 && (!message || message === 'Forbidden'))
+    if (shouldRelogin) {
       localStorage.removeItem(TOKEN_KEY)
-      window.location.href = '/login'
+      localStorage.removeItem(USER_KEY)
+      if (window.location.pathname !== '/login') {
+        window.location.href = '/login'
+      }
     }
     return Promise.reject(error)
   }

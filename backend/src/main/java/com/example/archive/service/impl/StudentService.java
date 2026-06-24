@@ -2,9 +2,11 @@ package com.example.archive.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.example.archive.common.AppConstants;
 import com.example.archive.common.BusinessException;
 import com.example.archive.common.ResultCode;
 import com.example.archive.entity.Student;
+import com.example.archive.entity.ArchiveMaterial;
 import com.example.archive.mapper.StudentMapper;
 import com.example.archive.mapper.TransferRecordMapper;
 import com.example.archive.mapper.GradeMapper;
@@ -17,6 +19,12 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -32,16 +40,17 @@ public class StudentService {
 
     public Page<Student> page(int page, int size, String name, String studentNo, String college, String status) {
         LambdaQueryWrapper<Student> w = new LambdaQueryWrapper<>();
-        w.ne(Student::getStatus, "已删除");
+        w.ne(Student::getStatus, AppConstants.StudentStatus.DELETED);
         if (StringUtils.hasText(name)) w.like(Student::getName, name);
         if (StringUtils.hasText(studentNo)) w.like(Student::getStudentNo, studentNo);
-        if (StringUtils.hasText(college)) w.eq(Student::getCollege, college);
         if (StringUtils.hasText(status)) w.eq(Student::getStatus, status);
 
         String currentRole = SecurityUtils.getCurrentRole();
-        if ("COUNSELOR".equals(currentRole) || "REVIEWER".equals(currentRole)) {
+        if (AppConstants.Role.COUNSELOR.equals(currentRole) || AppConstants.Role.REVIEWER.equals(currentRole)) {
             String userCollege = SecurityUtils.getCurrentCollege();
             if (StringUtils.hasText(userCollege)) w.eq(Student::getCollege, userCollege);
+        } else if (StringUtils.hasText(college)) {
+            w.eq(Student::getCollege, college);
         }
 
         w.orderByDesc(Student::getCreatedAt);
@@ -51,7 +60,114 @@ public class StudentService {
     public Student getById(Long id) {
         Student s = studentMapper.selectById(id);
         if (s == null) throw new BusinessException(ResultCode.NOT_FOUND, "学生不存在");
+        String currentRole = SecurityUtils.getCurrentRole();
+        if ((AppConstants.Role.COUNSELOR.equals(currentRole) || AppConstants.Role.REVIEWER.equals(currentRole))
+                && StringUtils.hasText(SecurityUtils.getCurrentCollege())
+                && !SecurityUtils.getCurrentCollege().equals(s.getCollege())) {
+            throw new BusinessException(ResultCode.FORBIDDEN, "无权查看非本学院学生");
+        }
+        if (AppConstants.Role.STUDENT.equals(currentRole)
+                && SecurityUtils.getCurrentStudentId() != null
+                && !SecurityUtils.getCurrentStudentId().equals(id)) {
+            throw new BusinessException(ResultCode.FORBIDDEN, "无权查看其他学生");
+        }
         return s;
+    }
+
+    public Map<String, Object> getDetail(Long id) {
+        Student s = getById(id);
+        Map<String, Object> detail = new LinkedHashMap<>();
+        detail.put("id", s.getId());
+        detail.put("studentNo", s.getStudentNo());
+        detail.put("name", s.getName());
+        detail.put("gender", s.getGender());
+        detail.put("college", s.getCollege());
+        detail.put("major", s.getMajor());
+        detail.put("className", s.getClassName());
+        detail.put("enrollmentYear", s.getEnrollmentYear());
+        detail.put("graduationYear", s.getGraduationYear());
+        detail.put("phone", s.getPhone());
+        detail.put("email", s.getEmail());
+        detail.put("status", s.getStatus());
+        detail.put("createdAt", s.getCreatedAt());
+        detail.put("updatedAt", s.getUpdatedAt());
+        Map<String, Object> progress = getArchiveProgress(id);
+        detail.put("archiveStatus", progress.get("computedArchiveStatus"));
+        detail.putAll(progress);
+        return detail;
+    }
+
+    public Map<String, Object> getArchiveProgress(Long studentId) {
+        List<ArchiveMaterial> materials = materialMapper.selectList(new LambdaQueryWrapper<ArchiveMaterial>()
+                .eq(ArchiveMaterial::getStudentId, studentId)
+                .in(ArchiveMaterial::getMaterialType, AppConstants.MaterialType.REQUIRED_ARCHIVE_TYPES)
+                .orderByDesc(ArchiveMaterial::getCreatedAt));
+        Map<String, ArchiveMaterial> latestByType = new HashMap<>();
+        for (ArchiveMaterial material : materials) {
+            latestByType.putIfAbsent(material.getMaterialType(), material);
+        }
+
+        List<Map<String, Object>> archiveItems = new ArrayList<>();
+        List<String> missingMaterials = new ArrayList<>();
+        int archivedCount = 0;
+        for (String type : List.of(
+                AppConstants.MaterialType.GRADUATION_FORM,
+                AppConstants.MaterialType.PHYSICAL_EXAM,
+                AppConstants.MaterialType.INTERNSHIP_REPORT)) {
+            ArchiveMaterial material = latestByType.get(type);
+            boolean archived = material != null && AppConstants.ReviewStatus.ARCHIVED.equals(material.getReviewStatus());
+            if (archived) {
+                archivedCount++;
+            } else {
+                missingMaterials.add(AppConstants.MaterialType.LABELS.get(type));
+            }
+
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("materialType", type);
+            item.put("name", AppConstants.MaterialType.LABELS.get(type));
+            item.put("done", archived);
+            item.put("status", material != null ? material.getReviewStatus() : "未上传");
+            item.put("date", material != null && material.getCreatedAt() != null ? material.getCreatedAt().toLocalDate().toString() : "");
+            item.put("materialNo", material != null ? material.getMaterialNo() : "");
+            archiveItems.add(item);
+        }
+
+        int requiredCount = AppConstants.MaterialType.REQUIRED_ARCHIVE_TYPES.size();
+        Map<String, Object> progress = new LinkedHashMap<>();
+        progress.put("archiveItems", archiveItems);
+        progress.put("archivedMaterialCount", archivedCount);
+        progress.put("totalRequiredMaterials", requiredCount);
+        progress.put("archiveCompleteness", archivedCount + "/" + requiredCount);
+        progress.put("archiveCompletenessRate", requiredCount == 0 ? 0 : archivedCount * 100 / requiredCount);
+        progress.put("missingMaterials", missingMaterials);
+        progress.put("computedArchiveStatus", archivedCount == requiredCount
+                ? AppConstants.ArchiveStatus.ARCHIVED
+                : AppConstants.ArchiveStatus.NOT_ARCHIVED);
+        progress.put("archiveMaterials", buildArchiveMaterials(studentId));
+        return progress;
+    }
+
+    private List<Map<String, Object>> buildArchiveMaterials(Long studentId) {
+        List<ArchiveMaterial> materials = materialMapper.selectList(new LambdaQueryWrapper<ArchiveMaterial>()
+                .eq(ArchiveMaterial::getStudentId, studentId)
+                .orderByDesc(ArchiveMaterial::getCreatedAt));
+
+        List<Map<String, Object>> rows = new ArrayList<>();
+        for (ArchiveMaterial material : materials) {
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("id", material.getId());
+            row.put("materialNo", material.getMaterialNo());
+            row.put("materialType", material.getMaterialType());
+            row.put("materialTypeLabel", AppConstants.MaterialType.LABELS.getOrDefault(material.getMaterialType(), material.getMaterialType()));
+            row.put("fileName", material.getFileName());
+            row.put("fileSize", material.getFileSize());
+            row.put("reviewStatus", material.getReviewStatus());
+            row.put("uploadTime", material.getCreatedAt() != null ? material.getCreatedAt().toString().replace("T", " ") : "");
+            row.put("initialReviewComment", material.getInitialReviewComment());
+            row.put("finalReviewComment", material.getFinalReviewComment());
+            rows.add(row);
+        }
+        return rows;
     }
 
     public void create(Student student) {
@@ -65,7 +181,7 @@ public class StudentService {
         user.setCollege(student.getCollege());
         user.setStudentId(student.getId());
         user.setMustChangePassword(false);
-        user.setStatus("正常");
+        user.setStatus(AppConstants.UserStatus.NORMAL);
         userMapper.insert(user);
     }
 
@@ -76,9 +192,9 @@ public class StudentService {
         boolean hasTransfers = transferMapper.selectCount(new LambdaQueryWrapper<com.example.archive.entity.TransferRecord>().eq(com.example.archive.entity.TransferRecord::getStudentId, id)) > 0;
 
         if (hasGrades || hasMaterials || hasTransfers) {
-            s.setStatus("已离校");
+            s.setStatus(AppConstants.StudentStatus.GRADUATED);
         } else {
-            s.setStatus("已删除");
+            s.setStatus(AppConstants.StudentStatus.DELETED);
         }
         studentMapper.updateById(s);
     }

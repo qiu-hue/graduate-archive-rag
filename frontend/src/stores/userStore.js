@@ -1,25 +1,36 @@
 import { defineStore } from 'pinia'
 import { login as apiLogin } from '@/api/auth'
 import { TOKEN_KEY } from '@/api/request'
+import { ROLE_LABELS, ROLES } from '@/utils/constants'
+
+const USER_KEY = 'archive_user'
+
+function readCachedUser() {
+  try {
+    return JSON.parse(localStorage.getItem(USER_KEY) || 'null')
+  } catch {
+    localStorage.removeItem(USER_KEY)
+    return null
+  }
+}
 
 export const useUserStore = defineStore('user', {
   state: () => ({
     token: localStorage.getItem(TOKEN_KEY) || '',
-    userInfo: JSON.parse(localStorage.getItem('archive_user') || 'null')
+    userInfo: readCachedUser()
   }),
 
   getters: {
-    isLoggedIn: (state) => !!state.token,
-    role: (state) => state.userInfo?.roleCode,
-    roleLabel: (state) => {
-      const labels = { ADMIN: '教务处管理员', COUNSELOR: '辅导员', REVIEWER: '学院审核人员', ARCHIVIST: '档案馆工作人员', STUDENT: '毕业生' }
-      return labels[state.userInfo?.roleCode] || ''
-    },
-    isAdmin: (state) => state.userInfo?.roleCode === 'ADMIN',
-    isCounselor: (state) => state.userInfo?.roleCode === 'COUNSELOR',
-    isReviewer: (state) => state.userInfo?.roleCode === 'REVIEWER',
-    isArchivist: (state) => state.userInfo?.roleCode === 'ARCHIVIST',
-    isStudent: (state) => state.userInfo?.roleCode === 'STUDENT'
+    isLoggedIn: state => !!state.token,
+    role: state => state.userInfo?.roleCode,
+    roleLabel: state => ROLE_LABELS[state.userInfo?.roleCode] || '',
+    isAdmin: state => state.userInfo?.roleCode === ROLES.ADMIN,
+    isCounselor: state => state.userInfo?.roleCode === ROLES.COUNSELOR,
+    isReviewer: state => state.userInfo?.roleCode === ROLES.REVIEWER,
+    isArchivist: state => state.userInfo?.roleCode === ROLES.ARCHIVIST,
+    isStudent: state => state.userInfo?.roleCode === ROLES.STUDENT,
+    hasRole: state => role => state.userInfo?.roleCode === role,
+    hasAnyRole: state => roles => roles.includes(state.userInfo?.roleCode)
   },
 
   actions: {
@@ -29,7 +40,7 @@ export const useUserStore = defineStore('user', {
         this.token = res.data.token
         this.userInfo = res.data.userInfo
         localStorage.setItem(TOKEN_KEY, res.data.token)
-        localStorage.setItem('archive_user', JSON.stringify(res.data.userInfo))
+        localStorage.setItem(USER_KEY, JSON.stringify(res.data.userInfo))
       }
       return res
     },
@@ -38,14 +49,12 @@ export const useUserStore = defineStore('user', {
       this.token = ''
       this.userInfo = null
       localStorage.removeItem(TOKEN_KEY)
-      localStorage.removeItem('archive_user')
+      localStorage.removeItem(USER_KEY)
     },
 
     async fetchUserInfo() {
-      // Token 已含用户信息，无需额外请求
       if (this.token && !this.userInfo) {
-        const cached = localStorage.getItem('archive_user')
-        if (cached) this.userInfo = JSON.parse(cached)
+        this.userInfo = readCachedUser()
       }
     }
   }

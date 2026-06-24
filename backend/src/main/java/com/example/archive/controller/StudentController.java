@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.example.archive.common.Result;
 import com.example.archive.entity.Student;
 import com.example.archive.service.impl.StudentService;
+import com.example.archive.service.impl.SystemLogService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -17,6 +18,7 @@ import java.util.Map;
 public class StudentController {
 
     private final StudentService studentService;
+    private final SystemLogService systemLogService;
 
     @GetMapping
     public Result<Map<String, Object>> list(
@@ -31,8 +33,8 @@ public class StudentController {
     }
 
     @GetMapping("/{id}")
-    public Result<Student> detail(@PathVariable Long id) {
-        return Result.ok(studentService.getById(id));
+    public Result<Map<String, Object>> detail(@PathVariable Long id) {
+        return Result.ok(studentService.getDetail(id));
     }
 
     @PostMapping("/import")
@@ -47,6 +49,7 @@ public class StudentController {
                 fail++;
             }
         }
+        systemLogService.record("IMPORT", "STUDENT", "导入学生：成功 " + success + " 条，失败 " + fail + " 条");
         return Result.ok(Map.of("success", success, "fail", fail));
     }
 
@@ -54,6 +57,7 @@ public class StudentController {
     @PreAuthorize("hasRole('ADMIN')")
     public Result<Void> delete(@PathVariable Long id) {
         studentService.delete(id);
+        systemLogService.record("DELETE", "STUDENT", "删除或离校学生：ID=" + id);
         return Result.ok(null);
     }
 }

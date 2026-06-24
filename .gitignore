@@ -28,3 +28,8 @@ Desktop.ini
 
 # === 运行上传文件 ===
 upload-dir/
+
+# Local scratch projects
+demo/
+untitled/
+untitled1/

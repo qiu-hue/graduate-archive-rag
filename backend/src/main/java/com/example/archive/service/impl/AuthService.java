@@ -1,6 +1,7 @@
 package com.example.archive.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.example.archive.common.AppConstants;
 import com.example.archive.common.BusinessException;
 import com.example.archive.common.ResultCode;
 import com.example.archive.dto.request.LoginDTO;
@@ -24,6 +25,7 @@ public class AuthService {
     private final RoleMapper roleMapper;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
+    private final SystemLogService systemLogService;
 
     public Map<String, Object> login(LoginDTO dto) {
         User user = userMapper.selectOne(new LambdaQueryWrapper<User>()
@@ -31,13 +33,13 @@ public class AuthService {
         if (user == null) {
             throw new BusinessException(ResultCode.UNAUTHORIZED, "用户名或密码错误");
         }
-        if ("禁用".equals(user.getStatus())) {
+        if (AppConstants.UserStatus.DISABLED.equals(user.getStatus())) {
             throw new BusinessException(ResultCode.FORBIDDEN, "账号已被禁用");
         }
         if (user.getLockUntil() != null && user.getLockUntil().isAfter(LocalDateTime.now())) {
             throw new BusinessException(ResultCode.FORBIDDEN, "账号已锁定，请稍后再试");
         }
-        if (!passwordEncoder.matches(dto.getPassword(), user.getPassword())) {
+        if (user.getPassword() == null || !passwordEncoder.matches(dto.getPassword(), user.getPassword())) {
             int failCount = (user.getLoginFailCount() == null ? 0 : user.getLoginFailCount()) + 1;
             user.setLoginFailCount(failCount);
             if (failCount >= 5) {
@@ -54,6 +56,7 @@ public class AuthService {
 
         Role role = roleMapper.selectById(user.getRoleId());
         String token = jwtUtil.generateToken(user.getId(), user.getUsername(), role.getRoleCode(), user.getCollege(), user.getStudentId());
+        systemLogService.recordLogin(user.getId(), user.getUsername(), "用户登录成功");
 
         return Map.of(
             "token", token,

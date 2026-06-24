@@ -9,6 +9,11 @@ export function getTransferDetail(id) {
 }
 
 export function applyTransfer(data) {
+  if (data instanceof FormData) {
+    return request.post('/transfer/apply', data, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    })
+  }
   return request.post('/transfer/apply', data)
 }
 
@@ -30,4 +35,8 @@ export function confirmReceive(id) {
 
 export function printLetter(id) {
   return request.get(`/transfer/${id}/print-letter`)
+}
+
+export function downloadTransferProof(id) {
+  return request.get(`/transfer/${id}/proof`, { responseType: 'blob' })
 }

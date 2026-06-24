@@ -221,3 +221,14 @@ INSERT INTO students (student_no, name, gender, college, major, class_name, enro
 ('20210005', '孙七', '女', '计算机学院', '汉语言文学', '汉语言2101', 2021, 2025, '13800001005', 'sunqi@university.edu.cn', '已归档', '正常');
 
 UPDATE users SET student_id = 4 WHERE username = 'student1';
+
+-- 示例归档材料（用于保证已归档学生的档案袋中有材料记录）
+INSERT INTO archivematerials
+(material_no, student_id, material_type, file_path, file_name, file_size, upload_user_id, review_status, precheck_flags, initial_review_user_id, initial_review_comment, initial_review_time, final_review_user_id, final_review_comment, final_review_time)
+VALUES
+('MAT-20210001-001', 1, 'GRADUATION_FORM', './upload-dir/demo/20210001-graduation-form.pdf', '张三-毕业生登记表.pdf', 256000, 2, '已归档', 'READABLE,FORMAT_MATCH,SIZE_VALID', 3, '初审通过', NOW(), 4, '终审通过', NOW()),
+('MAT-20210001-002', 1, 'PHYSICAL_EXAM', './upload-dir/demo/20210001-physical-exam.pdf', '张三-体检表.pdf', 180000, 2, '已归档', 'READABLE,FORMAT_MATCH,SIZE_VALID', 3, '初审通过', NOW(), 4, '终审通过', NOW()),
+('MAT-20210001-003', 1, 'INTERNSHIP_REPORT', './upload-dir/demo/20210001-internship-report.pdf', '张三-实习报告.pdf', 512000, 2, '已归档', 'READABLE,FORMAT_MATCH,SIZE_VALID', 3, '初审通过', NOW(), 4, '终审通过', NOW()),
+('MAT-20210005-001', 4, 'GRADUATION_FORM', './upload-dir/demo/20210005-graduation-form.pdf', '孙七-毕业生登记表.pdf', 248000, 2, '已归档', 'READABLE,FORMAT_MATCH,SIZE_VALID', 3, '初审通过', NOW(), 4, '终审通过', NOW()),
+('MAT-20210005-002', 4, 'PHYSICAL_EXAM', './upload-dir/demo/20210005-physical-exam.pdf', '孙七-体检表.pdf', 176000, 2, '已归档', 'READABLE,FORMAT_MATCH,SIZE_VALID', 3, '初审通过', NOW(), 4, '终审通过', NOW()),
+('MAT-20210005-003', 4, 'INTERNSHIP_REPORT', './upload-dir/demo/20210005-internship-report.pdf', '孙七-实习报告.pdf', 488000, 2, '已归档', 'READABLE,FORMAT_MATCH,SIZE_VALID', 3, '初审通过', NOW(), 4, '终审通过', NOW());

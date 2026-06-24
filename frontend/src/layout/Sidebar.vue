@@ -1,55 +1,28 @@
 <template>
   <el-aside :width="'var(--sidebar-width)'" class="sidebar">
-    <div class="sidebar-title" @click="$router.push('/dashboard')">
-      毕业生档案管理系统
+    <div class="logo-area" @click="$router.push('/dashboard')">
+      <div class="logo-mark">档</div>
+      <div>
+        <div class="logo-text">档案管理系统</div>
+        <div class="logo-sub">Archive Platform</div>
+      </div>
     </div>
-
-    <div class="user-block">
-      <el-dropdown trigger="click">
-        <div class="user-row">
-          <el-avatar :size="28" style="background: var(--el-color-primary); font-size: 13px;">
-            {{ userStore.userInfo?.realName?.charAt(0) || 'U' }}
-          </el-avatar>
-          <span class="user-name">{{ userStore.userInfo?.realName || '用户' }}</span>
-          <el-icon class="user-arrow"><ArrowDown /></el-icon>
-        </div>
-        <template #dropdown>
-          <el-dropdown-menu>
-            <el-dropdown-item @click="handleChangePassword">
-              <el-icon><Edit /></el-icon> 修改密码
-            </el-dropdown-item>
-            <el-dropdown-item divided @click="handleLogout">
-              <el-icon><SwitchButton /></el-icon> 退出登录
-            </el-dropdown-item>
-          </el-dropdown-menu>
-        </template>
-      </el-dropdown>
-    </div>
-
-    <div class="menu-divider"></div>
-
-    <el-menu :default-active="$route.path" router class="sidebar-menu">
+    <el-menu :default-active="$route.path" :collapse="false" background-color="transparent" text-color="#b8c7dc" active-text-color="#fff" router>
       <el-menu-item index="/dashboard">
         <el-icon><Monitor /></el-icon>
         <span>仪表盘</span>
       </el-menu-item>
-
-      <div class="menu-sep" v-if="showStudentMenu"></div>
 
       <el-sub-menu v-if="showStudentMenu" index="student">
         <template #title>
           <el-icon><User /></el-icon>
           <span>学生管理</span>
         </template>
-        <el-menu-item v-if="userStore.isAdmin || userStore.isCounselor || userStore.isReviewer || userStore.isArchivist" index="/students">
-          学生列表
-        </el-menu-item>
+        <el-menu-item v-if="canViewStudents" index="/students">学生列表</el-menu-item>
         <el-menu-item v-if="userStore.isAdmin" index="/students/import">学生导入</el-menu-item>
         <el-menu-item v-if="userStore.isAdmin || userStore.isCounselor" index="/grades/import">成绩导入</el-menu-item>
         <el-menu-item v-if="userStore.isAdmin || userStore.isCounselor" index="/rewards/entry">奖惩录入</el-menu-item>
       </el-sub-menu>
-
-      <div class="menu-sep" v-if="showMaterialMenu"></div>
 
       <el-sub-menu v-if="showMaterialMenu" index="material">
         <template #title>
@@ -61,8 +34,6 @@
         <el-menu-item v-if="userStore.isAdmin || userStore.isReviewer || userStore.isArchivist" index="/materials/review">材料审核</el-menu-item>
       </el-sub-menu>
 
-      <div class="menu-sep" v-if="showTransferMenu"></div>
-
       <el-sub-menu v-if="showTransferMenu" index="transfer">
         <template #title>
           <el-icon><Promotion /></el-icon>
@@ -72,133 +43,135 @@
         <el-menu-item index="/transfer">转递记录</el-menu-item>
       </el-sub-menu>
 
-      <div class="menu-sep"></div>
-
       <el-menu-item index="/search">
         <el-icon><Search /></el-icon>
         <span>查询服务</span>
       </el-menu-item>
 
-      <div class="menu-sep" v-if="userStore.isAdmin"></div>
-
-      <el-menu-item v-if="userStore.isAdmin" index="/system/users">
-        <el-icon><Setting /></el-icon>
-        <span>用户管理</span>
-      </el-menu-item>
+      <el-sub-menu v-if="userStore.isAdmin" index="system">
+        <template #title>
+          <el-icon><Setting /></el-icon>
+          <span>系统管理</span>
+        </template>
+        <el-menu-item index="/system/users">用户管理</el-menu-item>
+        <el-menu-item index="/system/logs">系统日志</el-menu-item>
+      </el-sub-menu>
     </el-menu>
   </el-aside>
 </template>
 
 <script setup>
 import { computed } from 'vue'
-import { useRouter } from 'vue-router'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import { Monitor, User, Folder, Promotion, Search, Setting, ArrowDown, Edit, SwitchButton } from '@element-plus/icons-vue'
+import { Folder, Monitor, Promotion, Search, Setting, User } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/userStore'
+import { ROLES } from '@/utils/constants'
 
-const router = useRouter()
 const userStore = useUserStore()
 
-const showStudentMenu = computed(() => !userStore.isStudent)
-const showMaterialMenu = computed(() => userStore.isCounselor || userStore.isReviewer || userStore.isArchivist || userStore.isAdmin)
-const showTransferMenu = computed(() => userStore.isStudent || userStore.isArchivist || userStore.isAdmin)
-
-function handleLogout() {
-  userStore.logout()
-  ElMessage.success('已退出登录')
-  router.push('/login')
-}
-
-function handleChangePassword() {
-  ElMessageBox.prompt('请输入新密码（至少6位）', '修改密码', {
-    confirmButtonText: '确认',
-    cancelButtonText: '取消',
-    inputType: 'password',
-    inputValidator: (val) => val && val.length >= 6 ? true : '密码至少6位'
-  }).then(() => {
-    ElMessage.success('密码修改成功')
-  }).catch(() => {})
-}
+const canViewStudents = computed(() => userStore.hasAnyRole([ROLES.ADMIN, ROLES.COUNSELOR, ROLES.REVIEWER, ROLES.ARCHIVIST]))
+const showStudentMenu = computed(() => canViewStudents.value)
+const showMaterialMenu = computed(() => userStore.hasAnyRole([ROLES.ADMIN, ROLES.COUNSELOR, ROLES.REVIEWER, ROLES.ARCHIVIST]))
+const showTransferMenu = computed(() => userStore.hasAnyRole([ROLES.ADMIN, ROLES.ARCHIVIST, ROLES.STUDENT]))
 </script>
 
 <style scoped>
 .sidebar {
-  background: var(--sidebar-bg);
-  border-right: 1px solid #eee;
-  display: flex;
-  flex-direction: column;
-  overflow-y: auto;
-  flex-shrink: 0;
+  background:
+    linear-gradient(180deg, rgba(17, 104, 159, 0.45), transparent 260px),
+    linear-gradient(180deg, #0d4168, #08283f);
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 8px 0 28px rgba(13, 35, 58, 0.28);
 }
 
-.sidebar-title {
-  font-size: 15px;
-  font-weight: 700;
-  color: #303133;
-  padding: 16px 20px 8px 20px;
-  cursor: pointer;
-  user-select: none;
-  letter-spacing: 0.5px;
-}
-
-.user-block {
-  padding: 0 12px;
-}
-
-.user-row {
+.logo-area {
+  height: 76px;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 8px;
-  border-radius: 8px;
+  gap: 12px;
+  padding: 0 20px;
   cursor: pointer;
-  transition: background 0.15s;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.06);
 }
 
-.user-row:hover {
-  background: #f0f0f0;
+.logo-mark {
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #f0c36b, #d19e4b);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  font-size: 20px;
+  font-weight: 800;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.18);
 }
 
-.user-name {
-  font-size: 13px;
-  color: #555;
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.logo-text {
+  font-size: 16px;
+  line-height: 20px;
+  font-weight: 800;
+  color: #fff;
   white-space: nowrap;
 }
 
-.user-arrow {
+.logo-sub {
+  margin-top: 3px;
   font-size: 12px;
-  color: #999;
+  color: rgba(255, 255, 255, 0.65);
+  white-space: nowrap;
 }
 
-.menu-divider {
-  height: 1px;
-  background: #e8e8e8;
-  margin: 6px 12px 0 12px;
+:deep(.el-menu) {
+  border-right: 0;
+  padding: 12px 10px;
 }
 
-.sidebar-menu {
-  border-right: none;
-  flex: 1;
-  padding: 0 8px;
+:deep(.el-menu-item),
+:deep(.el-sub-menu__title) {
+  height: 44px;
+  line-height: 44px;
+  border-radius: 7px;
+  margin-bottom: 4px;
+  color: rgba(232, 241, 250, 0.78) !important;
+  font-weight: 600;
 }
 
-.sidebar-menu :deep(.el-menu-item),
-.sidebar-menu :deep(.el-sub-menu__title) {
-  height: 40px;
-  line-height: 40px;
-  border-radius: 6px;
-  margin: 1px 0;
+:deep(.el-menu-item .el-icon),
+:deep(.el-sub-menu__title .el-icon) {
+  color: rgba(232, 241, 250, 0.72);
 }
 
-.sidebar-menu :deep(.el-menu-item .el-icon),
-.sidebar-menu :deep(.el-sub-menu__title .el-icon) {
-  font-size: 18px;
+:deep(.el-menu-item.is-active) {
+  color: #fff !important;
+  background: linear-gradient(90deg, rgba(209, 158, 75, 0.9), rgba(209, 158, 75, 0.22));
+  box-shadow: inset 3px 0 0 #f3c66f;
 }
 
-.menu-sep {
-  height: 6px;
+:deep(.el-menu-item.is-active .el-icon) {
+  color: #fff;
+}
+
+:deep(.el-menu-item:hover),
+:deep(.el-sub-menu__title:hover) {
+  color: #fff !important;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+:deep(.el-menu-item:hover .el-icon),
+:deep(.el-sub-menu__title:hover .el-icon) {
+  color: #fff;
+}
+
+:deep(.el-sub-menu .el-menu-item) {
+  padding-left: 46px !important;
+  color: rgba(232, 241, 250, 0.68) !important;
+}
+
+:deep(.el-sub-menu .el-menu-item.is-active) {
+  color: #fff !important;
 }
 </style>
