@@ -29,3 +29,9 @@ export function deleteMaterial(id) {
 export function downloadMaterial(id) {
   return request.get(`/materials/${id}/download`, { responseType: 'blob' })
 }
+
+export function batchUploadMaterials(formData) {
+  return request.post('/materials/batch-upload', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' }
+  })
+}

@@ -113,6 +113,77 @@ public class MaterialController {
         return Result.ok(Map.of("precheckFlags", precheck, "materialNo", material.getMaterialNo()));
     }
 
+    @PostMapping("/batch-upload")
+    @PreAuthorize("hasAnyRole('ADMIN','COUNSELOR')")
+    public Result<Map<String, Object>> batchUpload(
+            @RequestParam("files") List<MultipartFile> files,
+            @RequestParam("studentIds") List<Long> studentIds,
+            @RequestParam("materialTypes") List<String> materialTypes,
+            Authentication auth) {
+
+        if (files.size() != studentIds.size() || files.size() != materialTypes.size()) {
+            throw new BusinessException(ResultCode.BAD_REQUEST, "文件、学生ID、材料类型数量不一致");
+        }
+
+        String currentRole = SecurityUtils.getCurrentRole();
+        String userCollege = SecurityUtils.getCurrentCollege();
+        List<Map<String, Object>> results = new ArrayList<>();
+        int success = 0, fail = 0;
+
+        for (int i = 0; i < files.size(); i++) {
+            MultipartFile file = files.get(i);
+            Long studentId = studentIds.get(i);
+            String materialType = materialTypes.get(i);
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("fileName", file.getOriginalFilename());
+            item.put("studentId", studentId);
+            item.put("materialType", materialType);
+
+            try {
+                if (file.isEmpty()) { item.put("error", "文件为空"); fail++; results.add(item); continue; }
+                if (file.getSize() > MAX_SIZE) { item.put("error", "超过20MB"); fail++; results.add(item); continue; }
+                String ext = getExtension(file.getOriginalFilename());
+                if (!ALLOWED_TYPES.contains(ext.toLowerCase())) { item.put("error", "不支持的格式"); fail++; results.add(item); continue; }
+
+                if (AppConstants.Role.COUNSELOR.equals(currentRole)) {
+                    Student s = studentMapper.selectById(studentId);
+                    if (s == null || !userCollege.equals(s.getCollege())) {
+                        item.put("error", "非本学院学生"); fail++; results.add(item); continue;
+                    }
+                }
+
+                List<String> precheck = List.of("READABLE", "FORMAT_MATCH", file.getSize() > 0 ? "SIZE_VALID" : "SIZE_ZERO");
+                Path dir = Paths.get(UPLOAD_DIR);
+                Files.createDirectories(dir);
+                String storedName = UUID.randomUUID() + "." + ext;
+                file.transferTo(dir.resolve(storedName).toFile());
+
+                ArchiveMaterial material = new ArchiveMaterial();
+                material.setMaterialNo("MAT-" + System.currentTimeMillis() + "-" + i);
+                material.setStudentId(studentId);
+                material.setMaterialType(materialType);
+                material.setFilePath(storedName);
+                material.setFileName(file.getOriginalFilename());
+                material.setFileSize(file.getSize());
+                material.setUploadUserId((Long) auth.getPrincipal());
+                material.setReviewStatus(AppConstants.ReviewStatus.PENDING);
+                material.setPrecheckFlags(String.join(",", precheck));
+                materialService.create(material);
+
+                item.put("materialNo", material.getMaterialNo());
+                item.put("status", "success");
+                success++;
+            } catch (Exception e) {
+                item.put("error", e.getMessage());
+                fail++;
+            }
+            results.add(item);
+        }
+
+        systemLogService.record("CREATE", "MATERIAL", "批量上传材料：成功" + success + "，失败" + fail);
+        return Result.ok(Map.of("success", success, "fail", fail, "total", files.size(), "results", results));
+    }
+
     @GetMapping("/{id}/download")
     public ResponseEntity<Resource> download(@PathVariable Long id) throws IOException {
         ArchiveMaterial m = materialService.getById(id);

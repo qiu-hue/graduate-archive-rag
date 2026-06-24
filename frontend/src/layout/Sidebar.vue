@@ -31,6 +31,7 @@
         </template>
         <el-menu-item index="/materials">材料列表</el-menu-item>
         <el-menu-item v-if="userStore.isAdmin || userStore.isCounselor" index="/materials/upload">上传材料</el-menu-item>
+        <el-menu-item v-if="userStore.isAdmin || userStore.isCounselor" index="/materials/batch-upload">批量上传</el-menu-item>
         <el-menu-item v-if="userStore.isAdmin || userStore.isReviewer || userStore.isArchivist" index="/materials/review">材料审核</el-menu-item>
       </el-sub-menu>
 

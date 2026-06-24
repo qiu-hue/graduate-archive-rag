@@ -15,3 +15,7 @@ export function importStudents(students) {
 export function deleteStudent(id) {
   return request.delete(`/students/${id}`)
 }
+
+export function lookupStudents(studentNos) {
+  return request.post('/students/lookup', { studentNos })
+}

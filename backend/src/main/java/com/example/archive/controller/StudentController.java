@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -35,6 +36,12 @@ public class StudentController {
     @GetMapping("/{id}")
     public Result<Map<String, Object>> detail(@PathVariable Long id) {
         return Result.ok(studentService.getDetail(id));
+    }
+
+    @PostMapping("/lookup")
+    public Result<Map<String, Long>> lookup(@RequestBody Map<String, List<String>> body) {
+        List<String> studentNos = body.getOrDefault("studentNos", List.of());
+        return Result.ok(studentService.lookupByStudentNos(studentNos));
     }
 
     @PostMapping("/import")

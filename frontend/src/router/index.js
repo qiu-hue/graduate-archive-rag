@@ -62,6 +62,12 @@ const routes = [
         meta: { title: '上传材料', roles: ['ADMIN', 'COUNSELOR'] }
       },
       {
+        path: 'materials/batch-upload',
+        name: 'MaterialBatchUpload',
+        component: () => import('@/views/material/MaterialBatchUpload.vue'),
+        meta: { title: '批量上传', roles: ['ADMIN', 'COUNSELOR'] }
+      },
+      {
         path: 'materials/review',
         name: 'MaterialReview',
         component: () => import('@/views/material/MaterialReview.vue'),

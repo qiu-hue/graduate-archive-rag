@@ -170,6 +170,17 @@ public class StudentService {
         return rows;
     }
 
+    public Map<String, Long> lookupByStudentNos(List<String> studentNos) {
+        Map<String, Long> result = new LinkedHashMap<>();
+        if (studentNos == null || studentNos.isEmpty()) return result;
+        List<Student> students = studentMapper.selectList(new LambdaQueryWrapper<Student>()
+                .in(Student::getStudentNo, studentNos));
+        for (Student s : students) {
+            result.put(s.getStudentNo(), s.getId());
+        }
+        return result;
+    }
+
     public void create(Student student) {
         studentMapper.insert(student);
         // 自动创建学生登录账号
