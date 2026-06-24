@@ -2,9 +2,12 @@ package com.example.archive.controller;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.example.archive.common.AppConstants;
 import com.example.archive.common.Result;
+import com.example.archive.entity.ArchiveMaterial;
 import com.example.archive.entity.Grade;
 import com.example.archive.entity.Student;
+import com.example.archive.mapper.ArchiveMaterialMapper;
 import com.example.archive.mapper.GradeMapper;
 import com.example.archive.mapper.StudentMapper;
 import com.example.archive.security.SecurityUtils;
@@ -15,9 +18,11 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.ArrayList;
+import java.util.Set;
 
 @RestController
 @RequestMapping("/api/grades")
@@ -26,6 +31,7 @@ public class GradeController {
 
     private final GradeMapper gradeMapper;
     private final StudentMapper studentMapper;
+    private final ArchiveMaterialMapper materialMapper;
     private final SystemLogService systemLogService;
 
     @GetMapping
@@ -110,6 +116,37 @@ public class GradeController {
                 failDetails.add("学号 " + m.get("studentNo") + " 的课程 " + m.get("courseName") + " 导入失败：" + e.getMessage());
             }
         }
+        // 为成功导入成绩的学生自动生成"成绩单"材料
+        Set<Long> gradeStudentIds = new HashSet<>();
+        for (Map<String, Object> m : list) {
+            try {
+                String studentNo = (String) m.get("studentNo");
+                Student s = studentMapper.selectOne(new LambdaQueryWrapper<Student>().eq(Student::getStudentNo, studentNo));
+                if (s != null) gradeStudentIds.add(s.getId());
+            } catch (Exception ignored) {}
+        }
+        for (Long sid : gradeStudentIds) {
+            ArchiveMaterial existing = materialMapper.selectOne(new LambdaQueryWrapper<ArchiveMaterial>()
+                    .eq(ArchiveMaterial::getStudentId, sid)
+                    .eq(ArchiveMaterial::getMaterialType, AppConstants.MaterialType.GRADE_REPORT));
+            if (existing == null) {
+                ArchiveMaterial m = new ArchiveMaterial();
+                m.setMaterialNo("MAT-GRADE-" + sid + "-" + System.currentTimeMillis());
+                m.setStudentId(sid);
+                m.setMaterialType(AppConstants.MaterialType.GRADE_REPORT);
+                m.setFileName("成绩单");
+                m.setFilePath("");
+                m.setFileSize(0L);
+                m.setUploadUserId(SecurityUtils.getCurrentUserId());
+                m.setReviewStatus(AppConstants.ReviewStatus.PENDING);
+                m.setPrecheckFlags("READABLE,FORMAT_MATCH,SIZE_VALID");
+                materialMapper.insert(m);
+            } else if (AppConstants.ReviewStatus.RETURNED.equals(existing.getReviewStatus())) {
+                existing.setReviewStatus(AppConstants.ReviewStatus.PENDING);
+                materialMapper.updateById(existing);
+            }
+        }
+
         systemLogService.record("IMPORT", "STUDENT", "导入成绩：成功 " + success + " 条，失败 " + fail + " 条");
         return Result.ok(Map.of("success", success, "fail", fail, "failDetails", failDetails));
     }

@@ -71,6 +71,7 @@ public final class AppConstants {
         public static final String GRADUATION_FORM = "GRADUATION_FORM";
         public static final String PHYSICAL_EXAM = "PHYSICAL_EXAM";
         public static final String INTERNSHIP_REPORT = "INTERNSHIP_REPORT";
+        public static final String GRADE_REPORT = "GRADE_REPORT";
         public static final String REWARD_CERT = "REWARD_CERT";
         public static final String DISCIPLINE_DOC = "DISCIPLINE_DOC";
         public static final String OTHER = "OTHER";
@@ -78,13 +79,15 @@ public final class AppConstants {
         public static final Set<String> REQUIRED_ARCHIVE_TYPES = Set.of(
                 GRADUATION_FORM,
                 PHYSICAL_EXAM,
-                INTERNSHIP_REPORT
+                INTERNSHIP_REPORT,
+                GRADE_REPORT
         );
 
         public static final Map<String, String> LABELS = Map.of(
                 GRADUATION_FORM, "毕业生登记表",
                 PHYSICAL_EXAM, "体检表",
                 INTERNSHIP_REPORT, "实习报告",
+                GRADE_REPORT, "成绩单",
                 REWARD_CERT, "奖励证书",
                 DISCIPLINE_DOC, "处分文件",
                 OTHER, "其他材料"
