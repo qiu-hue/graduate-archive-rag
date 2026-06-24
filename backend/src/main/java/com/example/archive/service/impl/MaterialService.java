@@ -34,7 +34,8 @@ public class MaterialService {
     private final StudentMapper studentMapper;
     private final UserMapper userMapper;
 
-    public Page<MaterialVO> page(int page, int size, String materialType, String reviewStatus, String studentName) {
+    public Page<MaterialVO> page(int page, int size, String materialType, String reviewStatus, String studentName,
+                                  String sortField, String sortOrder) {
         LambdaQueryWrapper<ArchiveMaterial> w = new LambdaQueryWrapper<>();
         if (StringUtils.hasText(materialType)) w.eq(ArchiveMaterial::getMaterialType, materialType);
         if (StringUtils.hasText(reviewStatus)) w.eq(ArchiveMaterial::getReviewStatus, reviewStatus);
@@ -50,9 +51,23 @@ public class MaterialService {
             }
         }
 
-        w.orderByDesc(ArchiveMaterial::getCreatedAt);
+        applyMaterialSort(w, sortField, sortOrder);
         Page<ArchiveMaterial> raw = materialMapper.selectPage(new Page<>(page, size), w);
         return toVoPage(raw);
+    }
+
+    private void applyMaterialSort(LambdaQueryWrapper<ArchiveMaterial> w, String sortField, String sortOrder) {
+        boolean asc = !"descending".equals(sortOrder);
+        Set<String> safe = Set.of("materialNo", "reviewStatus", "createdAt", "materialType", "fileSize");
+        if (StringUtils.hasText(sortField) && safe.contains(sortField)) {
+            w.last("ORDER BY " + camelToSnake(sortField) + (asc ? " ASC" : " DESC"));
+        } else {
+            w.last("ORDER BY created_at DESC");
+        }
+    }
+
+    private String camelToSnake(String s) {
+        return s.replaceAll("([a-z])([A-Z])", "$1_$2").toLowerCase();
     }
 
     public ArchiveMaterial getById(Long id) {

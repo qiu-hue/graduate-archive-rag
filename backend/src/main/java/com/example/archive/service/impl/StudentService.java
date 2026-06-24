@@ -25,6 +25,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -38,7 +39,8 @@ public class StudentService {
     private final RoleMapper roleMapper;
     private final PasswordEncoder passwordEncoder;
 
-    public Page<Student> page(int page, int size, String name, String studentNo, String college, String status) {
+    public Page<Student> page(int page, int size, String name, String studentNo, String college, String status,
+                              String sortField, String sortOrder) {
         LambdaQueryWrapper<Student> w = new LambdaQueryWrapper<>();
         w.ne(Student::getStatus, AppConstants.StudentStatus.DELETED);
         if (StringUtils.hasText(name)) w.like(Student::getName, name);
@@ -53,8 +55,22 @@ public class StudentService {
             w.eq(Student::getCollege, college);
         }
 
-        w.orderByDesc(Student::getCreatedAt);
+        applyStudentSort(w, sortField, sortOrder);
         return studentMapper.selectPage(new Page<>(page, size), w);
+    }
+
+    private void applyStudentSort(LambdaQueryWrapper<Student> w, String sortField, String sortOrder) {
+        boolean asc = !"descending".equals(sortOrder);
+        Set<String> safe = Set.of("studentNo", "name", "college", "major", "archiveStatus", "status", "enrollmentYear");
+        if (StringUtils.hasText(sortField) && safe.contains(sortField)) {
+            w.last("ORDER BY " + camelToSnake(sortField) + (asc ? " ASC" : " DESC"));
+        } else {
+            w.last("ORDER BY created_at DESC");
+        }
+    }
+
+    private String camelToSnake(String s) {
+        return s.replaceAll("([a-z])([A-Z])", "$1_$2").toLowerCase();
     }
 
     public Student getById(Long id) {

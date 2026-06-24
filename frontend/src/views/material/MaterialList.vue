@@ -39,11 +39,11 @@
           <div class="table-meta">共 {{ total }} 条记录，点击行可查看材料详情</div>
         </div>
       </div>
-      <el-table :data="tableData" v-loading="loading" stripe @row-click="showDetail">
-        <el-table-column prop="materialNo" label="材料编号" width="220" />
+      <el-table :data="tableData" v-loading="loading" stripe @row-click="showDetail" @sort-change="handleSort">
+        <el-table-column prop="materialNo" label="材料编号" width="220" sortable="custom" />
         <el-table-column prop="studentName" label="学生" width="100" />
-        <el-table-column prop="materialTypeLabel" label="材料类型" width="140" />
-        <el-table-column label="审核状态" width="110">
+        <el-table-column prop="materialTypeLabel" label="材料类型" width="140" sortable="custom" />
+        <el-table-column label="审核状态" width="110" sortable="custom">
           <template #default="{ row }">
             <el-tag :type="statusTagType(row.reviewStatus)" size="small">{{ row.reviewStatus }}</el-tag>
           </template>
@@ -103,7 +103,9 @@ const total = ref(0)
 const drawerVisible = ref(false)
 const current = ref(null)
 
-const query = reactive({ materialType: '', reviewStatus: '', studentName: '', page: 1, size: 20 })
+const query = reactive({ materialType: '', reviewStatus: '', studentName: '', page: 1, size: 20, sortField: null, sortOrder: null })
+
+function handleSort({ prop, order }) { query.sortField = prop || null; query.sortOrder = order || null; fetchData() }
 
 const reviewStatusOptions = computed(() =>
   Object.values(REVIEW_STATUS).map(status => ({

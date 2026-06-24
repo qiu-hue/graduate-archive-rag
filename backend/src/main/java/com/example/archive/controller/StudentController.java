@@ -28,8 +28,10 @@ public class StudentController {
             @RequestParam(required = false) String name,
             @RequestParam(required = false) String studentNo,
             @RequestParam(required = false) String college,
-            @RequestParam(required = false) String status) {
-        Page<Student> p = studentService.page(page, size, name, studentNo, college, status);
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String sortField,
+            @RequestParam(required = false) String sortOrder) {
+        Page<Student> p = studentService.page(page, size, name, studentNo, college, status, sortField, sortOrder);
         return Result.ok(Map.of("records", p.getRecords(), "total", p.getTotal(), "page", p.getCurrent(), "size", p.getSize()));
     }
 

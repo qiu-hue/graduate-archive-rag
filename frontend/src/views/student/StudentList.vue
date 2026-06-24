@@ -50,18 +50,18 @@
           <div class="table-meta">共 {{ total }} 条记录，点击行可查看完整档案</div>
         </div>
       </div>
-      <el-table :data="tableData" v-loading="loading" stripe style="width: 100%;" @row-click="row => $router.push(`/students/${row.id}`)">
-        <el-table-column prop="studentNo" label="学号" width="130" />
-        <el-table-column prop="name" label="姓名" width="100" />
+      <el-table :data="tableData" v-loading="loading" stripe style="width: 100%;" @row-click="row => $router.push(`/students/${row.id}`)" @sort-change="handleSort">
+        <el-table-column prop="studentNo" label="学号" width="130" sortable="custom" />
+        <el-table-column prop="name" label="姓名" width="100" sortable="custom" />
         <el-table-column prop="gender" label="性别" width="70" />
-        <el-table-column prop="college" label="学院" width="140" />
-        <el-table-column prop="major" label="专业" width="150" />
-        <el-table-column prop="archiveStatus" label="档案状态" width="100">
+        <el-table-column prop="college" label="学院" width="140" sortable="custom" />
+        <el-table-column prop="major" label="专业" width="150" sortable="custom" />
+        <el-table-column prop="archiveStatus" label="档案状态" width="100" sortable="custom">
           <template #default="{ row }">
             <el-tag :type="row.archiveStatus === ARCHIVE_STATUS.ARCHIVED ? 'success' : 'warning'" size="small">{{ row.archiveStatus }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="status" label="学生状态" width="100">
+        <el-table-column prop="status" label="学生状态" width="100" sortable="custom">
           <template #default="{ row }">
             <el-tag :type="studentStatusTag(row.status)" size="small">{{ row.status }}</el-tag>
           </template>
@@ -105,8 +105,16 @@ const query = reactive({
   college: '',
   status: '',
   page: 1,
-  size: 20
+  size: 20,
+  sortField: null,
+  sortOrder: null
 })
+
+function handleSort({ prop, order }) {
+  query.sortField = prop || null
+  query.sortOrder = order || null
+  fetchData()
+}
 
 const isCollegeScoped = computed(() => userStore.isCounselor || userStore.isReviewer)
 const collegeOptions = computed(() => {
