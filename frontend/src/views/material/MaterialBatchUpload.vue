@@ -71,12 +71,14 @@ const userStore = useUserStore()
 const TYPE_MAP = {
   '登记表': 'GRADUATION_FORM',
   '体检表': 'PHYSICAL_EXAM',
-  '实习报告': 'INTERNSHIP_REPORT'
+  '实习报告': 'INTERNSHIP_REPORT',
+  '成绩单': 'GRADE_REPORT'
 }
 const TYPE_LABEL = {
   'GRADUATION_FORM': '毕业生登记表',
   'PHYSICAL_EXAM': '体检表',
-  'INTERNSHIP_REPORT': '实习报告'
+  'INTERNSHIP_REPORT': '实习报告',
+  'GRADE_REPORT': '成绩单'
 }
 const CHUNK_SIZE = 15
 
