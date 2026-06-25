@@ -117,11 +117,7 @@ function handleSort({ prop, order }) {
 }
 
 const isCollegeScoped = computed(() => userStore.isCounselor || userStore.isReviewer)
-const collegeOptions = computed(() => {
-  const colleges = new Set(tableData.value.map(item => item.college).filter(Boolean))
-  if (userStore.userInfo?.college) colleges.add(userStore.userInfo.college)
-  return Array.from(colleges)
-})
+const collegeOptions = ['计算机学院', '数学学院', '物理学院', '文学院', '化学学院']
 
 function syncScopedCollege() {
   if (isCollegeScoped.value) {
