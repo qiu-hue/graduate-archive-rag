@@ -50,9 +50,10 @@
         </el-table-column>
         <el-table-column prop="uploadUserName" label="上传人" width="100" />
         <el-table-column prop="uploadTime" label="上传时间" width="170" sortable="custom" />
-        <el-table-column label="操作" width="120" fixed="right">
+        <el-table-column label="操作" width="180" fixed="right">
           <template #default="{ row }">
             <el-button type="primary" link @click.stop="showDetail(row)">详情</el-button>
+            <el-button link type="primary" @click.stop="quickPreview(row)">预览</el-button>
             <el-button link type="primary" @click.stop="handleDownload(row)">下载</el-button>
           </template>
         </el-table-column>
@@ -97,6 +98,15 @@
         </div>
       </template>
     </el-drawer>
+
+    <el-dialog v-model="quickPreviewDialog" :title="quickPreviewFile?.fileName || '预览'" width="800px" top="5vh">
+      <div v-loading="previewLoading" style="min-height:400px; display:flex; align-items:center; justify-content:center;">
+        <iframe v-if="previewUrl && quickPreviewFile?.fileName?.toLowerCase().endsWith('.pdf')" :src="previewUrl" width="100%" height="600px" style="border:none;" />
+        <img v-else-if="previewUrl && /\.(jpg|jpeg|png)$/i.test(quickPreviewFile?.fileName||'')" :src="previewUrl" style="max-width:100%; max-height:600px;" />
+        <span v-else-if="previewError" style="color:#999;">{{ previewError }}</span>
+        <span v-else style="color:#999;">无法预览此格式</span>
+      </div>
+    </el-dialog>
   </div>
 </template>
 
@@ -162,6 +172,20 @@ function handleReset() {
 function showDetail(row) {
   current.value = row
   drawerVisible.value = true
+}
+
+const quickPreviewDialog = ref(false)
+const quickPreviewFile = ref(null)
+
+async function quickPreview(row) {
+  quickPreviewFile.value = row
+  quickPreviewDialog.value = true
+  previewLoading.value = true; previewError.value = ''
+  try {
+    const blob = await downloadMaterial(row.id, true)
+    if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
+    previewUrl.value = URL.createObjectURL(blob)
+  } catch { previewError.value = '无法加载预览' } finally { previewLoading.value = false }
 }
 
 const previewVisible = ref(false)
