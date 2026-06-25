@@ -187,17 +187,30 @@ public class MaterialController {
     }
 
     @GetMapping("/{id}/download")
-    public ResponseEntity<Resource> download(@PathVariable Long id) throws IOException {
+    public ResponseEntity<Resource> download(@PathVariable Long id,
+            @RequestParam(defaultValue = "false") boolean preview) throws IOException {
         ArchiveMaterial m = materialService.getById(id);
         Path path = Paths.get(UPLOAD_DIR, m.getFilePath());
         if (!Files.exists(path)) throw new BusinessException(ResultCode.NOT_FOUND, "文件不存在");
 
         Resource resource = new FileSystemResource(path);
         String encodedName = URLEncoder.encode(m.getFileName(), StandardCharsets.UTF_8).replace("+", "%20");
+        String disposition = preview ? "inline" : "attachment";
+        MediaType mediaType = getMediaType(m.getFileName());
         return ResponseEntity.ok()
-                .contentType(MediaType.APPLICATION_OCTET_STREAM)
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename*=UTF-8''" + encodedName)
+                .contentType(mediaType)
+                .header(HttpHeaders.CONTENT_DISPOSITION, disposition + "; filename*=UTF-8''" + encodedName)
                 .body(resource);
+    }
+
+    private MediaType getMediaType(String fileName) {
+        if (fileName == null) return MediaType.APPLICATION_OCTET_STREAM;
+        String ext = fileName.toLowerCase();
+        if (ext.endsWith(".pdf")) return MediaType.APPLICATION_PDF;
+        if (ext.endsWith(".jpg") || ext.endsWith(".jpeg")) return MediaType.IMAGE_JPEG;
+        if (ext.endsWith(".png")) return MediaType.IMAGE_PNG;
+        if (ext.endsWith(".xlsx")) return MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        return MediaType.APPLICATION_OCTET_STREAM;
     }
 
     @PutMapping("/{id}/review")

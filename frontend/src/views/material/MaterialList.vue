@@ -175,7 +175,7 @@ async function togglePreview() {
   if (previewVisible.value) { previewVisible.value = false; if (previewUrl.value) { URL.revokeObjectURL(previewUrl.value); previewUrl.value = '' }; return }
   previewLoading.value = true; previewError.value = ''; previewVisible.value = true
   try {
-    const blob = await downloadMaterial(current.value.id)
+    const blob = await downloadMaterial(current.value.id, true)
     if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
     previewUrl.value = URL.createObjectURL(blob)
   } catch { previewError.value = '无法加载预览' } finally { previewLoading.value = false }

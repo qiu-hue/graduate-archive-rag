@@ -26,8 +26,8 @@ export function deleteMaterial(id) {
   return request.delete(`/materials/${id}`)
 }
 
-export function downloadMaterial(id) {
-  return request.get(`/materials/${id}/download`, { responseType: 'blob' })
+export function downloadMaterial(id, preview = false) {
+  return request.get(`/materials/${id}/download`, { params: { preview }, responseType: 'blob' })
 }
 
 export function batchUploadMaterials(formData) {
