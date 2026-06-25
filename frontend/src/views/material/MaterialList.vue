@@ -69,9 +69,9 @@
       </div>
     </el-card>
 
-    <el-drawer v-model="drawerVisible" title="材料详情" size="500px">
+    <el-drawer v-model="drawerVisible" title="材料详情" size="600px">
       <template v-if="current">
-        <el-descriptions :column="1" border>
+        <el-descriptions :column="1" border size="small">
           <el-descriptions-item label="材料编号">{{ current.materialNo }}</el-descriptions-item>
           <el-descriptions-item label="学生">{{ current.studentName }} ({{ current.studentNo }})</el-descriptions-item>
           <el-descriptions-item label="学院">{{ current.college }}</el-descriptions-item>
@@ -84,6 +84,17 @@
           <el-descriptions-item v-if="current.initialReviewComment" label="初审意见">{{ current.initialReviewComment }}</el-descriptions-item>
           <el-descriptions-item v-if="current.finalReviewComment" label="终审意见">{{ current.finalReviewComment }}</el-descriptions-item>
         </el-descriptions>
+
+        <div style="margin-top:16px;">
+          <el-button type="primary" size="small" @click="handleDownload(current)">下载文件</el-button>
+          <el-button size="small" @click="togglePreview">预览</el-button>
+        </div>
+
+        <div v-if="previewVisible" v-loading="previewLoading" style="margin-top:12px; border:1px solid #eee; border-radius:4px; min-height:200px; display:flex; align-items:center; justify-content:center;">
+          <iframe v-if="previewUrl && isPdf" :src="previewUrl" width="100%" height="500px" style="border:none; border-radius:4px;" />
+          <img v-else-if="previewUrl && isImage" :src="previewUrl" style="max-width:100%; max-height:500px;" />
+          <span v-else-if="previewError" style="color:#999;">{{ previewError }}</span>
+        </div>
       </template>
     </el-drawer>
   </div>
@@ -151,6 +162,23 @@ function handleReset() {
 function showDetail(row) {
   current.value = row
   drawerVisible.value = true
+}
+
+const previewVisible = ref(false)
+const previewUrl = ref('')
+const previewLoading = ref(false)
+const previewError = ref('')
+const isPdf = computed(() => current.value?.fileName?.toLowerCase().endsWith('.pdf'))
+const isImage = computed(() => /\.(jpg|jpeg|png)$/i.test(current.value?.fileName || ''))
+
+async function togglePreview() {
+  if (previewVisible.value) { previewVisible.value = false; if (previewUrl.value) { URL.revokeObjectURL(previewUrl.value); previewUrl.value = '' }; return }
+  previewLoading.value = true; previewError.value = ''; previewVisible.value = true
+  try {
+    const blob = await downloadMaterial(current.value.id)
+    if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
+    previewUrl.value = URL.createObjectURL(blob)
+  } catch { previewError.value = '无法加载预览' } finally { previewLoading.value = false }
 }
 
 async function handleDownload(row) {
