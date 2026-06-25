@@ -10,20 +10,23 @@
     <el-card shadow="never" class="form-card content-card">
       <el-alert
         v-if="archiveStatus === ARCHIVE_STATUS.NOT_ARCHIVED"
-        title="提示：您的档案尚未完成归档，暂时无法提交调档申请"
-        type="warning"
-        show-icon
-        :closable="false"
-        class="status-alert"
+        title="提示：该学生档案尚未完成归档，暂时无法提交调档申请"
+        type="warning" show-icon :closable="false" style="margin-bottom:16px;"
       />
       <el-alert
         v-else-if="archiveStatus"
         :title="`当前档案状态：${archiveStatus}`"
-        type="success"
-        show-icon
-        :closable="false"
-        class="status-alert"
+        type="success" show-icon :closable="false" style="margin-bottom:16px;"
       />
+
+      <el-form-item v-if="userStore.isAdmin" label="选择学生" prop="studentId"
+        :rules="[{ required: userStore.isAdmin, message: '请选择学生' }]">
+        <el-select v-model="selectedStudentId" placeholder="输入姓名或学号" filterable remote clearable
+          :remote-method="searchStudent" :loading="searchingStudent" class="full-width" @change="onStudentSelected">
+          <el-option v-for="s in studentOptions" :key="s.id"
+            :label="`${s.name} (${s.studentNo}) - ${s.college} [${s.archiveStatus}]`" :value="s.id" />
+        </el-select>
+      </el-form-item>
 
       <el-form
         ref="formRef"
@@ -78,7 +81,7 @@ import { onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { UploadFilled } from '@element-plus/icons-vue'
-import { getStudentDetail } from '@/api/student'
+import { getStudentDetail, getStudentList } from '@/api/student'
 import { applyTransfer } from '@/api/transfer'
 import { useUserStore } from '@/stores/userStore'
 import { ARCHIVE_STATUS } from '@/utils/constants'
@@ -91,12 +94,38 @@ const loadingStudent = ref(false)
 const archiveStatus = ref('')
 
 const form = reactive({
+  studentId: null,
   receiverUnit: '',
   receiverAddress: '',
   receiverContact: '',
   receiverPhone: '',
   file: null
 })
+const selectedStudentId = ref(null) // for admin override
+const studentOptions = ref([])
+const searchingStudent = ref(false)
+
+async function searchStudent(query) {
+  if (!query) { studentOptions.value = []; return }
+  searchingStudent.value = true
+  try {
+    const params = /^\d+$/.test(query) ? { studentNo: query, size: 20 } : { name: query, size: 20 }
+    const res = await getStudentList(params)
+    if (res.code === 200) studentOptions.value = res.data.records
+  } catch {} finally { searchingStudent.value = false }
+}
+
+function onStudentSelected(val) {
+  selectedStudentId.value = val
+  if (val) loadArchiveStatusForStudent(val)
+}
+
+async function loadArchiveStatusForStudent(sid) {
+  try {
+    const res = await getStudentDetail(sid)
+    if (res.code === 200 && res.data) archiveStatus.value = res.data.archiveStatus || ARCHIVE_STATUS.NOT_ARCHIVED
+  } catch { archiveStatus.value = ARCHIVE_STATUS.NOT_ARCHIVED }
+}
 
 const rules = {
   receiverUnit: [{ required: true, message: '请输入接收单位名称', trigger: 'blur' }],
@@ -128,9 +157,9 @@ async function loadArchiveStatus() {
 }
 
 async function handleSubmit() {
-  const studentId = userStore.userInfo?.studentId
+  const studentId = userStore.isAdmin ? selectedStudentId.value : userStore.userInfo?.studentId
   if (!studentId) {
-    ElMessage.warning('当前账号未关联学生档案')
+    ElMessage.warning(userStore.isAdmin ? '请先选择学生' : '当前账号未关联学生档案')
     return
   }
   if (archiveStatus.value !== ARCHIVE_STATUS.ARCHIVED) {

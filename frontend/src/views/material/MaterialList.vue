@@ -42,14 +42,14 @@
       <el-table :data="tableData" v-loading="loading" stripe @row-click="showDetail" @sort-change="handleSort">
         <el-table-column prop="materialNo" label="材料编号" width="220" sortable="custom" />
         <el-table-column prop="studentName" label="学生" width="100" />
-        <el-table-column prop="materialTypeLabel" label="材料类型" width="140" sortable="custom" />
-        <el-table-column label="审核状态" width="110" sortable="custom">
+        <el-table-column prop="materialTypeLabel" label="材料类型" width="140" />
+        <el-table-column label="审核状态" width="110">
           <template #default="{ row }">
             <el-tag :type="statusTagType(row.reviewStatus)" size="small">{{ row.reviewStatus }}</el-tag>
           </template>
         </el-table-column>
         <el-table-column prop="uploadUserName" label="上传人" width="100" />
-        <el-table-column prop="uploadTime" label="上传时间" width="170" />
+        <el-table-column prop="uploadTime" label="上传时间" width="170" sortable="custom" />
         <el-table-column label="操作" width="120" fixed="right">
           <template #default="{ row }">
             <el-button type="primary" link @click.stop="showDetail(row)">详情</el-button>
