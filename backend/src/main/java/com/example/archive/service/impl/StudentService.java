@@ -126,10 +126,7 @@ public class StudentService {
         List<Map<String, Object>> archiveItems = new ArrayList<>();
         List<String> missingMaterials = new ArrayList<>();
         int archivedCount = 0;
-        for (String type : List.of(
-                AppConstants.MaterialType.GRADUATION_FORM,
-                AppConstants.MaterialType.PHYSICAL_EXAM,
-                AppConstants.MaterialType.INTERNSHIP_REPORT)) {
+        for (String type : AppConstants.MaterialType.REQUIRED_ARCHIVE_TYPES) {
             ArchiveMaterial material = latestByType.get(type);
             boolean archived = material != null && AppConstants.ReviewStatus.ARCHIVED.equals(material.getReviewStatus());
             if (archived) {
