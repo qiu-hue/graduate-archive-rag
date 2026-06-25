@@ -41,7 +41,7 @@ public class MaterialController {
     private final SystemLogService systemLogService;
     private final StudentMapper studentMapper;
     private static final String UPLOAD_DIR = System.getProperty("user.dir") + "/upload-dir/materials/";
-    private static final Set<String> ALLOWED_TYPES = Set.of("pdf", "jpg", "jpeg", "png");
+    private static final Set<String> ALLOWED_TYPES = Set.of("pdf", "jpg", "jpeg", "png", "xlsx");
     private static final long MAX_SIZE = 20 * 1024 * 1024;
 
     @GetMapping

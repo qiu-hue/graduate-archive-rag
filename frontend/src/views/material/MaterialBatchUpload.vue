@@ -2,7 +2,7 @@
   <div>
     <div class="page-header">
       <h2>批量上传材料</h2>
-      <span class="hint">选择包含PDF的文件夹，支持嵌套：学院/学号/材料.pdf 或 登记表_学号.pdf</span>
+      <span class="hint">选择包含 PDF/xlsx 的文件夹，支持 登记表/体检表/实习报告/成绩单_{学号}</span>
     </div>
 
     <el-card shadow="never" class="upload-card">
@@ -97,7 +97,7 @@ const dupCount = computed(() => preview.value.filter(p => p.status === 'duplicat
 function triggerInput() { folderInput.value.click() }
 
 function parseFilename(name) {
-  const base = name.replace(/\.pdf$/i, '')
+  const base = name.replace(/\.(pdf|xlsx)$/i, '')
   for (const [prefix, type] of Object.entries(TYPE_MAP)) {
     if (base.startsWith(prefix + '_')) {
       const studentNo = base.substring(prefix.length + 1)
@@ -128,7 +128,7 @@ function parseFilename(name) {
 
 async function handleFolderSelected(e) {
   parsing.value = true
-  const rawFiles = Array.from(e.target.files).filter(f => f.name.toLowerCase().endsWith('.pdf'))
+  const rawFiles = Array.from(e.target.files).filter(f => /\.(pdf|xlsx)$/i.test(f.name))
   totalFiles.value = rawFiles.length
   await processFiles(rawFiles)
   parsing.value = false
@@ -138,7 +138,7 @@ async function handleDrop(e) {
   parsing.value = true
   const items = e.dataTransfer.items
   const files = await getAllFiles(items)
-  const pdfFiles = files.filter(f => f.name.toLowerCase().endsWith('.pdf'))
+  const pdfFiles = files.filter(f => /\.(pdf|xlsx)$/i.test(f.name))
   totalFiles.value = pdfFiles.length
   await processFiles(pdfFiles)
   parsing.value = false
