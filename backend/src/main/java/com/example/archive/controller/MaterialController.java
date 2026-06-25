@@ -54,9 +54,10 @@ public class MaterialController {
             @RequestParam(required = false) String materialType,
             @RequestParam(required = false) String reviewStatus,
             @RequestParam(required = false) String studentName,
+            @RequestParam(required = false) String college,
             @RequestParam(required = false) String sortField,
             @RequestParam(required = false) String sortOrder) {
-        Page<MaterialVO> p = materialService.page(page, size, materialType, reviewStatus, studentName, sortField, sortOrder);
+        Page<MaterialVO> p = materialService.page(page, size, materialType, reviewStatus, studentName, college, sortField, sortOrder);
         return Result.ok(Map.of("records", p.getRecords(), "total", p.getTotal(), "page", p.getCurrent(), "size", p.getSize()));
     }
 

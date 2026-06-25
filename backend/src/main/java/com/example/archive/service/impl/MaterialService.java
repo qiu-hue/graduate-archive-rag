@@ -35,7 +35,7 @@ public class MaterialService {
     private final UserMapper userMapper;
 
     public Page<MaterialVO> page(int page, int size, String materialType, String reviewStatus, String studentName,
-                                  String sortField, String sortOrder) {
+                                  String college, String sortField, String sortOrder) {
         LambdaQueryWrapper<ArchiveMaterial> w = new LambdaQueryWrapper<>();
         if (StringUtils.hasText(materialType)) w.eq(ArchiveMaterial::getMaterialType, materialType);
         if (StringUtils.hasText(reviewStatus)) w.eq(ArchiveMaterial::getReviewStatus, reviewStatus);
@@ -49,6 +49,8 @@ public class MaterialService {
             if (StringUtils.hasText(userCollege)) {
                 w.apply("student_id IN (SELECT id FROM students WHERE college = {0})", userCollege);
             }
+        } else if (StringUtils.hasText(college)) {
+            w.apply("student_id IN (SELECT id FROM students WHERE college = {0})", college);
         }
 
         applyMaterialSort(w, sortField, sortOrder);

@@ -29,6 +29,11 @@
         <el-form-item label="学生姓名">
           <el-input v-model="query.studentName" placeholder="搜索" clearable style="width:140px;" />
         </el-form-item>
+        <el-form-item label="学院" v-if="userStore.isAdmin || userStore.isArchivist">
+          <el-select v-model="query.college" placeholder="全部" clearable style="width:140px;">
+            <el-option v-for="c in colleges" :key="c" :label="c" :value="c" />
+          </el-select>
+        </el-form-item>
         <el-form-item>
           <el-button type="primary" @click="handleSearch">筛选</el-button>
           <el-button @click="handleReset">重置</el-button>
@@ -124,7 +129,8 @@ const reviewStage = ref(userStore.isAdmin || userStore.isArchivist ? 'final' : '
 const materialTypes = { '': '全部', ...MATERIAL_TYPES }
 const canReview = computed(() => userStore.isAdmin || userStore.isReviewer)
 
-const query = reactive({ materialType: '', studentName: '', page: 1, size: 50, sortField: 'createdAt', sortOrder: 'descending' })
+const query = reactive({ materialType: '', studentName: '', college: '', page: 1, size: 50, sortField: 'createdAt', sortOrder: 'descending' })
+const colleges = ['计算机学院', '数学学院', '物理学院', '文学院', '化学学院']
 
 const reviewTag = s => REVIEW_STATUS_META[s]?.type || ''
 const formatSize = b => b ? (b >= 1048576 ? (b / 1048576).toFixed(1) + 'MB' : (b / 1024).toFixed(0) + 'KB') : '0KB'
