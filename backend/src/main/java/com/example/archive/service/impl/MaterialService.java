@@ -58,9 +58,10 @@ public class MaterialService {
 
     private void applyMaterialSort(LambdaQueryWrapper<ArchiveMaterial> w, String sortField, String sortOrder) {
         boolean asc = !"descending".equals(sortOrder);
-        Set<String> safe = Set.of("materialNo", "reviewStatus", "createdAt", "materialType", "fileSize");
+        Set<String> safe = Set.of("materialNo", "reviewStatus", "createdAt", "uploadTime", "materialType", "fileSize");
+        String col = "uploadTime".equals(sortField) ? "created_at" : camelToSnake(sortField);
         if (StringUtils.hasText(sortField) && safe.contains(sortField)) {
-            w.last("ORDER BY " + camelToSnake(sortField) + (asc ? " ASC" : " DESC"));
+            w.last("ORDER BY " + col + (asc ? " ASC" : " DESC"));
         } else {
             w.last("ORDER BY created_at DESC");
         }
