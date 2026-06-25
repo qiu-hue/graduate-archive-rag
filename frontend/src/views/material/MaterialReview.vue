@@ -48,16 +48,9 @@
         <el-table-column prop="college" label="学院" width="120" />
         <el-table-column prop="materialTypeLabel" label="类型" width="140" />
         <el-table-column prop="uploadTime" label="上传时间" width="170" sortable="custom" />
-        <el-table-column label="预检" width="80">
+        <el-table-column label="当前状态" width="120">
           <template #default="{ row }">
-            <span :style="{ color: row.precheckFlags?.length >= 3 ? '#67c23a' : '#e6a23c' }">
-              {{ row.precheckFlags?.length >= 3 ? '通过' : '异常' }}
-            </span>
-          </template>
-        </el-table-column>
-        <el-table-column label="状态" width="100">
-          <template #default="{ row }">
-            <el-tag :type="reviewTag(row.reviewStatus)" size="small">{{ row.reviewStatus }}</el-tag>
+            <el-tag :type="reviewTag(row.reviewStatus)" size="default">{{ row.reviewStatus }}</el-tag>
           </template>
         </el-table-column>
       </el-table>
