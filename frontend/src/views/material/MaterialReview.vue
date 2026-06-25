@@ -8,6 +8,17 @@
       </el-radio-group>
     </div>
 
+    <el-alert :title="`当前审核阶段：${reviewStage === 'initial' ? '学院初审' : '档案馆终审'} —— ${reviewStage === 'initial' ? '审查材料格式、完整性与规范性' : '最终确认材料真实性，通过后归档'}`"
+      :type="reviewStage === 'initial' ? 'warning' : 'info'" show-icon :closable="false" style="margin-bottom:16px;">
+      <template #default>
+        <span style="font-size:13px; color:#666;">
+          待审核 <strong>{{ reviewStage === 'initial' ? initialCount : finalCount }}</strong> 条 ·
+          已筛选 {{ tableData.length }} 条 ·
+          已选 <strong>{{ selected.length }}</strong> 条
+        </span>
+      </template>
+    </el-alert>
+
     <el-card shadow="never" style="margin-bottom:16px;">
       <el-form :inline="true" :model="query" size="default">
         <el-form-item label="材料类型">
