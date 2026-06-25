@@ -11,7 +11,9 @@ import com.example.archive.entity.Student;
 import com.example.archive.service.impl.MaterialService;
 import com.example.archive.service.impl.SystemLogService;
 import com.example.archive.security.SecurityUtils;
+import com.example.archive.mapper.ArchiveMaterialMapper;
 import com.example.archive.mapper.StudentMapper;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
@@ -40,6 +42,7 @@ public class MaterialController {
     private final MaterialService materialService;
     private final SystemLogService systemLogService;
     private final StudentMapper studentMapper;
+    private final ArchiveMaterialMapper materialMapper;
     private static final String UPLOAD_DIR = System.getProperty("user.dir") + "/upload-dir/materials/";
     private static final Set<String> ALLOWED_TYPES = Set.of("pdf", "jpg", "jpeg", "png", "xlsx");
     private static final long MAX_SIZE = 20 * 1024 * 1024;
@@ -146,6 +149,37 @@ public class MaterialController {
                 if (file.getSize() > MAX_SIZE) { item.put("error", "超过20MB"); fail++; results.add(item); continue; }
                 String ext = getExtension(file.getOriginalFilename());
                 if (!ALLOWED_TYPES.contains(ext.toLowerCase())) { item.put("error", "不支持的格式"); fail++; results.add(item); continue; }
+
+                // 检查是否已存在同学生同类型的材料
+                ArchiveMaterial existing = materialMapper.selectOne(new LambdaQueryWrapper<ArchiveMaterial>()
+                        .eq(ArchiveMaterial::getStudentId, studentId)
+                        .eq(ArchiveMaterial::getMaterialType, materialType));
+                if (existing != null) {
+                    if (AppConstants.ReviewStatus.RETURNED.equals(existing.getReviewStatus())) {
+                        // 已退回的材料：替换文件，重置为待审核
+                        Path oldPath = Paths.get(UPLOAD_DIR, existing.getFilePath());
+                        Files.deleteIfExists(oldPath);
+                        Path dir = Paths.get(UPLOAD_DIR);
+                        Files.createDirectories(dir);
+                        String storedName = UUID.randomUUID() + "." + ext;
+                        file.transferTo(dir.resolve(storedName).toFile());
+                        existing.setFilePath(storedName);
+                        existing.setFileName(file.getOriginalFilename());
+                        existing.setFileSize(file.getSize());
+                        existing.setUploadUserId((Long) auth.getPrincipal());
+                        existing.setReviewStatus(AppConstants.ReviewStatus.PENDING);
+                        existing.setPrecheckFlags("READABLE,FORMAT_MATCH,SIZE_VALID");
+                        materialMapper.updateById(existing);
+                        item.put("materialNo", existing.getMaterialNo());
+                        item.put("status", "replaced");
+                        success++;
+                    } else {
+                        item.put("status", "skipped");
+                        item.put("error", "已存在(" + existing.getReviewStatus() + ")，跳过");
+                    }
+                    results.add(item);
+                    continue;
+                }
 
                 if (AppConstants.Role.COUNSELOR.equals(currentRole)) {
                     Student s = studentMapper.selectById(studentId);
