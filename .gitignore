@@ -29,9 +29,6 @@ Desktop.ini
 # === 运行上传文件 ===
 upload-dir/
 
-# 档案材料PDF(大文件不推送)
-test-files/档案材料/
-
 # Local scratch projects
 demo/
 untitled/
