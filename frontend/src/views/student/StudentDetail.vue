@@ -76,8 +76,9 @@
               </template>
             </el-table-column>
             <el-table-column prop="uploadTime" label="上传时间" width="170" />
-            <el-table-column label="操作" width="90" fixed="right">
+            <el-table-column label="操作" width="120" fixed="right">
               <template #default="{ row }">
+                <el-button type="primary" link @click="handlePreview(row)">预览</el-button>
                 <el-button type="primary" link @click="handleDownload(row)">下载</el-button>
               </template>
             </el-table-column>
@@ -112,6 +113,14 @@
         </el-tab-pane>
       </el-tabs>
     </el-card>
+
+    <el-dialog v-model="previewDialog" :title="previewFile?.fileName || '预览'" width="800px" top="5vh" @closed="previewUrl=''">
+      <div v-loading="previewLoading" style="min-height:400px; display:flex; align-items:center; justify-content:center;">
+        <iframe v-if="previewUrl && previewFile?.fileName?.toLowerCase().endsWith('.pdf')" :src="previewUrl" width="100%" height="600px" style="border:none;" />
+        <img v-else-if="previewUrl && /\.(jpg|jpeg|png)$/i.test(previewFile?.fileName||'')" :src="previewUrl" style="max-width:100%; max-height:600px;" />
+        <span v-else style="color:#999;">无法预览此格式</span>
+      </div>
+    </el-dialog>
   </div>
 </template>
 
@@ -153,6 +162,22 @@ function materialStatusTag(status) {
 function formatSize(bytes) {
   if (!bytes) return '-'
   return bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1)}MB` : `${(bytes / 1024).toFixed(0)}KB`
+}
+
+const previewDialog = ref(false)
+const previewFile = ref(null)
+const previewUrl = ref('')
+const previewLoading = ref(false)
+
+async function handlePreview(row) {
+  previewFile.value = row
+  previewDialog.value = true
+  previewLoading.value = true
+  try {
+    const blob = await downloadMaterial(row.id, true)
+    if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
+    previewUrl.value = URL.createObjectURL(blob)
+  } catch { /* ignore */ } finally { previewLoading.value = false }
 }
 
 async function handleDownload(row) {
