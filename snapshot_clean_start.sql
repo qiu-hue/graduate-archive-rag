@@ -244,7 +244,7 @@ CREATE TABLE `roles` (
 
 LOCK TABLES `roles` WRITE;
 /*!40000 ALTER TABLE `roles` DISABLE KEYS */;
-INSERT INTO `roles` VALUES (1,'教务处管理员','ADMIN','管理全校毕业生基础信息','[\"student:view\",\"student:import\",\"user:manage\",\"log:view\",\"search:all\",\"dashboard:admin\"]',1,'2026-06-05 16:54:30'),(2,'辅导员','COUNSELOR','录入成绩/奖惩，上传本学院材料','[\"student:view:college\",\"grade:import\",\"reward:manage\",\"material:upload\",\"material:view:college\",\"search:college\",\"dashboard:counselor\"]',1,'2026-06-05 16:54:30'),(3,'学院审核人员','REVIEWER','审核本学院材料完整性与规范性（初审）','[\"student:view:college\",\"material:review:initial\",\"material:view:college\",\"search:college\",\"dashboard:reviewer\"]',1,'2026-06-05 16:54:30'),(4,'档案馆工作人员','ARCHIVIST','终审材料，管理调档转递','[\"student:view:all\",\"material:review:final\",\"material:view:all\",\"transfer:manage\",\"search:all\",\"dashboard:archivist\"]',1,'2026-06-05 16:54:30'),(5,'毕业生','STUDENT','查看本人档案，提交调档','[\"student:view:self\",\"transfer:apply\",\"transfer:view:self\",\"search:self\",\"dashboard:student\"]',1,'2026-06-05 16:54:30');
+INSERT INTO `roles` VALUES (1,'教务处管理员','ADMIN','管理全校毕业生基础信息','[\"student:view\",\"student:import\",\"user:manage\",\"log:view\",\"search:all\",\"dashboard:admin\"]',1,'2026-06-25 19:57:41'),(2,'辅导员','COUNSELOR','录入成绩/奖惩，上传本学院材料','[\"student:view:college\",\"grade:import\",\"reward:manage\",\"material:upload\",\"material:view:college\",\"search:college\",\"dashboard:counselor\"]',1,'2026-06-25 19:57:41'),(3,'学院审核人员','REVIEWER','审核本学院材料完整性与规范性（初审）','[\"student:view:college\",\"material:review:initial\",\"material:view:college\",\"search:college\",\"dashboard:reviewer\"]',1,'2026-06-25 19:57:41'),(4,'档案馆工作人员','ARCHIVIST','终审材料，管理调档转递','[\"student:view:all\",\"material:review:final\",\"material:view:all\",\"transfer:manage\",\"search:all\",\"dashboard:archivist\"]',1,'2026-06-25 19:57:41'),(5,'毕业生','STUDENT','查看本人档案，提交调档','[\"student:view:self\",\"transfer:apply\",\"transfer:view:self\",\"search:self\",\"dashboard:student\"]',1,'2026-06-25 19:57:41');
 /*!40000 ALTER TABLE `roles` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -273,7 +273,7 @@ CREATE TABLE `students` (
   `updated_at` datetime DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `student_no` (`student_no`)
-) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='学生信息表';
+) ENGINE=InnoDB AUTO_INCREMENT=105 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='学生信息表';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -302,7 +302,7 @@ CREATE TABLE `system_logs` (
   `ip_address` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='系统操作日志表';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='系统操作日志表';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -311,7 +311,6 @@ CREATE TABLE `system_logs` (
 
 LOCK TABLES `system_logs` WRITE;
 /*!40000 ALTER TABLE `system_logs` DISABLE KEYS */;
-INSERT INTO `system_logs` VALUES (1,1,'admin','LOGIN','SYSTEM','用户登录成功',NULL,'2026-06-24 15:58:30');
 /*!40000 ALTER TABLE `system_logs` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -383,7 +382,7 @@ CREATE TABLE `users` (
   UNIQUE KEY `username` (`username`),
   KEY `role_id` (`role_id`),
   CONSTRAINT `users_ibfk_1` FOREIGN KEY (`role_id`) REFERENCES `roles` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=14 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='用户表';
+) ENGINE=InnoDB AUTO_INCREMENT=114 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='用户表';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -392,7 +391,7 @@ CREATE TABLE `users` (
 
 LOCK TABLES `users` WRITE;
 /*!40000 ALTER TABLE `users` DISABLE KEYS */;
-INSERT INTO `users` VALUES (1,'admin','$2b$12$8taG0I8jeKH/j3TOJRFazOuqmDYWEl/VeJqGk9yfgKsnGwVk8JWiC','教务处管理员',1,'',NULL,'正常','2026-06-24 15:58:30',0,NULL,0,'2026-06-05 16:54:30','2026-06-24 16:01:55'),(2,'counselor1','$2b$12$8taG0I8jeKH/j3TOJRFazOuqmDYWEl/VeJqGk9yfgKsnGwVk8JWiC','计算机学院辅导员',2,'计算机学院',NULL,'正常','2026-06-24 15:12:25',0,NULL,0,'2026-06-05 16:54:30','2026-06-24 15:54:34'),(3,'reviewer1','$2b$12$8taG0I8jeKH/j3TOJRFazOuqmDYWEl/VeJqGk9yfgKsnGwVk8JWiC','计算机学院审核',3,'计算机学院',NULL,'正常','2026-06-24 15:12:49',0,NULL,0,'2026-06-05 16:54:30','2026-06-24 15:54:36'),(4,'archivist1','$2b$12$8taG0I8jeKH/j3TOJRFazOuqmDYWEl/VeJqGk9yfgKsnGwVk8JWiC','档案馆工作人员',4,'',NULL,'正常',NULL,0,NULL,0,'2026-06-05 16:54:30','2026-06-24 16:01:55'),(5,'student1','$2b$12$8taG0I8jeKH/j3TOJRFazOuqmDYWEl/VeJqGk9yfgKsnGwVk8JWiC','张同学',5,'计算机学院',NULL,'正常',NULL,0,NULL,0,'2026-06-05 16:54:30','2026-06-24 15:52:37'),(6,'counselor2','$2b$12$.GlP6q7il4bpACCX4cN9GuGq6djDYUF3MqS9RoM0ljyoJJqsBBC7O','数学学院辅导员',2,'数学学院',NULL,'正常',NULL,0,NULL,0,'2026-06-24 15:56:27','2026-06-24 15:57:07'),(7,'counselor3','$2b$12$.GlP6q7il4bpACCX4cN9GuGq6djDYUF3MqS9RoM0ljyoJJqsBBC7O','物理学院辅导员',2,'物理学院',NULL,'正常',NULL,0,NULL,0,'2026-06-24 15:56:27','2026-06-24 15:57:10'),(8,'reviewer2','$2b$12$.GlP6q7il4bpACCX4cN9GuGq6djDYUF3MqS9RoM0ljyoJJqsBBC7O','数学学院审核',3,'数学学院',NULL,'正常',NULL,0,NULL,0,'2026-06-24 15:56:27','2026-06-24 15:57:16'),(9,'reviewer3','$2b$12$.GlP6q7il4bpACCX4cN9GuGq6djDYUF3MqS9RoM0ljyoJJqsBBC7O','物理学院审核',3,'物理学院',NULL,'正常',NULL,0,NULL,0,'2026-06-24 15:56:27','2026-06-24 15:57:12'),(10,'counselor4','$2b$12$9zWu80Cb1WAX9wj/h/nRa.xW1ZGIhLcHnlQQxo3KA2yM9WXjaWhye','文学院辅导员',2,'文学院',NULL,'正常',NULL,0,NULL,0,'2026-06-24 16:01:10','2026-06-24 16:01:55'),(11,'counselor5','$2b$12$9zWu80Cb1WAX9wj/h/nRa.xW1ZGIhLcHnlQQxo3KA2yM9WXjaWhye','化学学院辅导员',2,'化学学院',NULL,'正常',NULL,0,NULL,0,'2026-06-24 16:01:10','2026-06-24 16:01:55'),(12,'reviewer4','$2b$12$9zWu80Cb1WAX9wj/h/nRa.xW1ZGIhLcHnlQQxo3KA2yM9WXjaWhye','文学院审核',3,'文学院',NULL,'正常',NULL,0,NULL,0,'2026-06-24 16:01:10','2026-06-24 16:01:55'),(13,'reviewer5','$2b$12$9zWu80Cb1WAX9wj/h/nRa.xW1ZGIhLcHnlQQxo3KA2yM9WXjaWhye','化学学院审核',3,'化学学院',NULL,'正常',NULL,0,NULL,0,'2026-06-24 16:01:10','2026-06-24 16:01:55');
+INSERT INTO `users` VALUES (1,'admin','$2b$12$8taG0I8jeKH/j3TOJRFazOuqmDYWEl/VeJqGk9yfgKsnGwVk8JWiC','superadmin',1,'',NULL,'正常','2026-06-25 20:00:09',0,NULL,0,'2026-06-25 19:57:41','2026-06-25 19:58:19'),(2,'counselor1','$2b$12$8taG0I8jeKH/j3TOJRFazOuqmDYWEl/VeJqGk9yfgKsnGwVk8JWiC','计算机学院辅导员',2,'计算机学院',NULL,'正常','2026-06-25 20:02:02',0,NULL,0,'2026-06-25 19:57:41','2026-06-25 19:58:00'),(3,'reviewer1','$2b$12$8taG0I8jeKH/j3TOJRFazOuqmDYWEl/VeJqGk9yfgKsnGwVk8JWiC','计算机学院审核',3,'计算机学院',NULL,'正常',NULL,0,NULL,0,'2026-06-25 19:57:41','2026-06-25 19:57:58'),(4,'archivist1','$2b$12$8taG0I8jeKH/j3TOJRFazOuqmDYWEl/VeJqGk9yfgKsnGwVk8JWiC','档案馆馆长',4,'',NULL,'正常',NULL,0,NULL,0,'2026-06-25 19:57:41','2026-06-25 19:57:53'),(5,'student1','$2b$12$8taG0I8jeKH/j3TOJRFazOuqmDYWEl/VeJqGk9yfgKsnGwVk8JWiC','张同学',5,'计算机学院',NULL,'正常',NULL,0,NULL,0,'2026-06-25 19:57:41','2026-06-25 19:58:07'),(6,'counselor2','$2b$12$gEsxlxaYXhsWzeDL4Ztl0OsdDuCaZ0JrHWhc/7oq0jN5yrS3uR5N.','数学学院辅导员',2,'数学学院',NULL,'正常',NULL,0,NULL,0,'2026-06-25 19:58:07',NULL),(7,'counselor3','$2b$12$gEsxlxaYXhsWzeDL4Ztl0OsdDuCaZ0JrHWhc/7oq0jN5yrS3uR5N.','物理学院辅导员',2,'物理学院',NULL,'正常',NULL,0,NULL,0,'2026-06-25 19:58:07',NULL),(8,'counselor4','$2b$12$gEsxlxaYXhsWzeDL4Ztl0OsdDuCaZ0JrHWhc/7oq0jN5yrS3uR5N.','文学院辅导员',2,'文学院',NULL,'正常',NULL,0,NULL,0,'2026-06-25 19:58:07',NULL),(9,'counselor5','$2b$12$gEsxlxaYXhsWzeDL4Ztl0OsdDuCaZ0JrHWhc/7oq0jN5yrS3uR5N.','化学学院辅导员',2,'化学学院',NULL,'正常',NULL,0,NULL,0,'2026-06-25 19:58:07',NULL),(10,'reviewer2','$2b$12$gEsxlxaYXhsWzeDL4Ztl0OsdDuCaZ0JrHWhc/7oq0jN5yrS3uR5N.','数学学院审核',3,'数学学院',NULL,'正常',NULL,0,NULL,0,'2026-06-25 19:58:07',NULL),(11,'reviewer3','$2b$12$gEsxlxaYXhsWzeDL4Ztl0OsdDuCaZ0JrHWhc/7oq0jN5yrS3uR5N.','物理学院审核',3,'物理学院',NULL,'正常',NULL,0,NULL,0,'2026-06-25 19:58:07',NULL),(12,'reviewer4','$2b$12$gEsxlxaYXhsWzeDL4Ztl0OsdDuCaZ0JrHWhc/7oq0jN5yrS3uR5N.','文学院审核',3,'文学院',NULL,'正常',NULL,0,NULL,0,'2026-06-25 19:58:07',NULL),(13,'reviewer5','$2b$12$gEsxlxaYXhsWzeDL4Ztl0OsdDuCaZ0JrHWhc/7oq0jN5yrS3uR5N.','化学学院审核',3,'化学学院',NULL,'正常',NULL,0,NULL,0,'2026-06-25 19:58:07',NULL);
 /*!40000 ALTER TABLE `users` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
@@ -405,4 +404,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-06-24 16:02:00
+-- Dump completed on 2026-06-25 20:07:09
