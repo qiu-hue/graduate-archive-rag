@@ -1,3 +1,43 @@
+# === Java / Maven ===
+target/
+!.mvn/wrapper/maven-wrapper.jar
+*.class
+*.jar
+*.war
+*.log
+
+# === Node.js / Vue ===
+node_modules/
+dist/
+.vite/
+*.local
+.env.local
+.env.*.local
+
+# === IDE ===
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/
+
+# === OS ===
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# === 运行上传文件 ===
+upload-dir/
+
+# Local scratch projects
+demo/
+untitled/
+untitled1/
+
+# === 构建产物（后端） ===
+backend/target/
+
+# === 临时诊断文件 ===
 diag-login.txt
 diag.txt
 front.txt
@@ -6,4 +46,3 @@ ports.txt
 proxy.txt
 terminal-test.txt
 core.*
-backend/target/
