@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { login as apiLogin } from '@/api/auth'
+import { login as apiLogin, register as apiRegister } from '@/api/auth'
 import { TOKEN_KEY } from '@/api/request'
 import { ROLE_LABELS, ROLES } from '@/utils/constants'
 
@@ -36,6 +36,17 @@ export const useUserStore = defineStore('user', {
   actions: {
     async login(username, password) {
       const res = await apiLogin(username, password)
+      if (res.code === 200) {
+        this.token = res.data.token
+        this.userInfo = res.data.userInfo
+        localStorage.setItem(TOKEN_KEY, res.data.token)
+        localStorage.setItem(USER_KEY, JSON.stringify(res.data.userInfo))
+      }
+      return res
+    },
+
+    async register(payload) {
+      const res = await apiRegister(payload)
       if (res.code === 200) {
         this.token = res.data.token
         this.userInfo = res.data.userInfo

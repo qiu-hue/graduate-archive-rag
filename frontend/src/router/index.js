@@ -9,6 +9,12 @@ const routes = [
     meta: { public: true }
   },
   {
+    path: '/register',
+    name: 'Register',
+    component: () => import('@/views/login/Register.vue'),
+    meta: { public: true }
+  },
+  {
     path: '/',
     component: MainLayout,
     redirect: '/dashboard',
@@ -130,7 +136,7 @@ const router = createRouter({
   routes
 })
 
-const PUBLIC_PATHS = ['/login', '/403', '/404']
+const PUBLIC_PATHS = ['/login', '/register', '/403', '/404']
 
 router.beforeEach(async (to, from, next) => {
   if (PUBLIC_PATHS.includes(to.path) || to.meta.public) {

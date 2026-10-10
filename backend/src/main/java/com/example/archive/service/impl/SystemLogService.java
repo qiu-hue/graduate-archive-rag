@@ -29,6 +29,13 @@ public class SystemLogService {
         record(userId, username, "LOGIN", "SYSTEM", detail, null);
     }
 
+    /**
+     * 记录尚未建立登录态的操作（如自助注册）所属的用户。
+     */
+    public void recordForUser(Long userId, String username, String operationType, String operationModule, String detail) {
+        record(userId, username, operationType, operationModule, detail, null);
+    }
+
     private void record(Long userId, String username, String operationType, String operationModule, String detail, String ipAddress) {
         SystemLog log = new SystemLog();
         log.setUserId(userId);

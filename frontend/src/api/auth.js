@@ -4,6 +4,10 @@ export function login(username, password) {
   return request.post('/auth/login', { username, password })
 }
 
+export function register(payload) {
+  return request.post('/auth/register', payload)
+}
+
 export function logout() {
   return request.post('/auth/logout')
 }

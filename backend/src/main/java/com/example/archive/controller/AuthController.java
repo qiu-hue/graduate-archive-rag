@@ -2,6 +2,7 @@ package com.example.archive.controller;
 
 import com.example.archive.common.Result;
 import com.example.archive.dto.request.LoginDTO;
+import com.example.archive.dto.request.RegisterDTO;
 import com.example.archive.service.impl.AuthService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +21,11 @@ public class AuthController {
     @PostMapping("/login")
     public Result<Map<String, Object>> login(@Valid @RequestBody LoginDTO dto) {
         return Result.ok(authService.login(dto));
+    }
+
+    @PostMapping("/register")
+    public Result<Map<String, Object>> register(@Valid @RequestBody RegisterDTO dto) {
+        return Result.ok("注册成功", authService.register(dto));
     }
 
     @PostMapping("/logout")

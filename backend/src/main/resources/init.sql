@@ -33,6 +33,7 @@ CREATE TABLE users (
     must_change_password TINYINT DEFAULT 1 COMMENT '首次登录强制改密',
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY uk_users_student_id (student_id) COMMENT '一个学生只能绑定一个账号',
     FOREIGN KEY (role_id) REFERENCES roles(id)
 ) COMMENT '用户表';
 

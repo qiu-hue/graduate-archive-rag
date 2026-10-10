@@ -1,8 +1,10 @@
 package com.example.archive.common;
 
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.BindException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -25,6 +27,22 @@ public class GlobalExceptionHandler {
                 .map(err -> err.getDefaultMessage())
                 .findFirst().orElse("参数校验失败");
         return Result.fail(ResultCode.BAD_REQUEST, msg);
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public Result<Void> handleMethodArgumentNotValidException(MethodArgumentNotValidException e) {
+        String msg = e.getBindingResult().getAllErrors().stream()
+                .map(err -> err.getDefaultMessage())
+                .findFirst().orElse("参数校验失败");
+        return Result.fail(ResultCode.BAD_REQUEST, msg);
+    }
+
+    @ExceptionHandler(DuplicateKeyException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public Result<Void> handleDuplicateKeyException(DuplicateKeyException e) {
+        log.warn("唯一约束冲突: {}", e.getMessage());
+        return Result.fail(ResultCode.CONFLICT, "数据已存在，请勿重复提交");
     }
 
     @ExceptionHandler(NoResourceFoundException.class)
