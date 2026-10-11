@@ -104,6 +104,7 @@ public class StudentService {
         detail.put("graduationYear", s.getGraduationYear());
         detail.put("phone", s.getPhone());
         detail.put("email", s.getEmail());
+        detail.put("avatarPath", s.getAvatarPath());
         detail.put("status", s.getStatus());
         detail.put("createdAt", s.getCreatedAt());
         detail.put("updatedAt", s.getUpdatedAt());

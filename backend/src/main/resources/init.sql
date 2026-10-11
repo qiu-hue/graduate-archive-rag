@@ -50,6 +50,7 @@ CREATE TABLE students (
     graduation_year INT,
     phone VARCHAR(20),
     email VARCHAR(100),
+    avatar_path VARCHAR(255),
     archive_status VARCHAR(20) DEFAULT '未归档' COMMENT '未归档/已归档',
     status VARCHAR(20) DEFAULT '正常' COMMENT '正常/已离校/已删除',
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,

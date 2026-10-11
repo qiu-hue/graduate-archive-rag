@@ -19,6 +19,7 @@ public class Student {
     private Integer graduationYear;
     private String phone;
     private String email;
+    private String avatarPath;
     private String archiveStatus;
     private String status;
     private LocalDateTime createdAt;

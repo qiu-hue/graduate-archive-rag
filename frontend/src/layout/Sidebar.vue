@@ -44,6 +44,11 @@
         <el-menu-item index="/transfer">转递记录</el-menu-item>
       </el-sub-menu>
 
+      <el-menu-item v-if="userStore.isStudent" index="/resume">
+        <el-icon><Document /></el-icon>
+        <span>我的简历</span>
+      </el-menu-item>
+
       <el-menu-item index="/search">
         <el-icon><Search /></el-icon>
         <span>查询服务</span>
@@ -63,7 +68,7 @@
 
 <script setup>
 import { computed } from 'vue'
-import { Folder, Monitor, Promotion, Search, Setting, User } from '@element-plus/icons-vue'
+import { Document, Folder, Monitor, Promotion, Search, Setting, User } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/userStore'
 import { ROLES } from '@/utils/constants'
 

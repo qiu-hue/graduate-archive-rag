@@ -92,6 +92,12 @@ const routes = [
         meta: { title: '转递记录', roles: ['ADMIN', 'ARCHIVIST', 'STUDENT'] }
       },
       {
+        path: 'resume',
+        name: 'StudentResume',
+        component: () => import('@/views/student/StudentResume.vue'),
+        meta: { title: '我的简历', roles: ['STUDENT'] }
+      },
+      {
         path: 'search',
         name: 'SearchPage',
         component: () => import('@/views/search/SearchPage.vue'),

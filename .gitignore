@@ -29,6 +29,9 @@ Desktop.ini
 # === 运行上传文件 ===
 upload-dir/
 
+# === 本地敏感配置 ===
+backend/src/main/resources/application-local.yml
+
 # Local scratch projects
 demo/
 untitled/
