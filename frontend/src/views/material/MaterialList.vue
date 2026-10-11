@@ -99,6 +99,7 @@
         <div v-if="previewVisible" v-loading="previewLoading" style="margin-top:12px; border:1px solid #eee; border-radius:4px; min-height:200px; display:flex; align-items:center; justify-content:center;">
           <iframe v-if="previewUrl && isPdf" :src="previewUrl" width="100%" height="500px" style="border:none; border-radius:4px;" />
           <img v-else-if="previewUrl && isImage" :src="previewUrl" style="max-width:100%; max-height:500px;" />
+          <div v-else-if="previewExcelHtml" class="excel-preview" v-html="previewExcelHtml" />
           <span v-else-if="previewError" style="color:#999;">{{ previewError }}</span>
         </div>
       </template>
@@ -108,6 +109,7 @@
       <div v-loading="previewLoading" style="min-height:400px; display:flex; align-items:center; justify-content:center;">
         <iframe v-if="previewUrl && quickPreviewFile?.fileName?.toLowerCase().endsWith('.pdf')" :src="previewUrl" width="100%" height="600px" style="border:none;" />
         <img v-else-if="previewUrl && /\.(jpg|jpeg|png)$/i.test(quickPreviewFile?.fileName||'')" :src="previewUrl" style="max-width:100%; max-height:600px;" />
+        <div v-else-if="previewExcelHtml" class="excel-preview" v-html="previewExcelHtml" />
         <span v-else-if="previewError" style="color:#999;">{{ previewError }}</span>
         <span v-else style="color:#999;">无法预览此格式</span>
       </div>
@@ -120,6 +122,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { downloadMaterial, getMaterialList } from '@/api/material'
 import { MATERIAL_TYPES, REVIEW_STATUS, REVIEW_STATUS_META } from '@/utils/constants'
+import { excelBlobToHtml, isExcelFile } from '@/utils/excelPreview'
 import { useUserStore } from '@/stores/userStore'
 
 const userStore = useUserStore()
@@ -186,11 +189,15 @@ const quickPreviewFile = ref(null)
 async function quickPreview(row) {
   quickPreviewFile.value = row
   quickPreviewDialog.value = true
-  previewLoading.value = true; previewError.value = ''
+  resetPreview()
+  previewLoading.value = true
   try {
     const blob = await downloadMaterial(row.id, true)
-    if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
-    previewUrl.value = URL.createObjectURL(blob)
+    if (isExcelFile(row.fileName)) {
+      previewExcelHtml.value = await excelBlobToHtml(blob)
+    } else {
+      previewUrl.value = URL.createObjectURL(blob)
+    }
   } catch { previewError.value = '无法加载预览' } finally { previewLoading.value = false }
 }
 
@@ -198,17 +205,30 @@ const previewVisible = ref(false)
 const previewUrl = ref('')
 const previewLoading = ref(false)
 const previewError = ref('')
+const previewExcelHtml = ref('')
 const isPdf = computed(() => current.value?.fileName?.toLowerCase().endsWith('.pdf'))
 const isImage = computed(() => /\.(jpg|jpeg|png)$/i.test(current.value?.fileName || ''))
 
 async function togglePreview() {
-  if (previewVisible.value) { previewVisible.value = false; if (previewUrl.value) { URL.revokeObjectURL(previewUrl.value); previewUrl.value = '' }; return }
-  previewLoading.value = true; previewError.value = ''; previewVisible.value = true
+  if (previewVisible.value) { previewVisible.value = false; resetPreview(); return }
+  previewLoading.value = true
+  resetPreview()
+  previewVisible.value = true
   try {
     const blob = await downloadMaterial(current.value.id, true)
-    if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
-    previewUrl.value = URL.createObjectURL(blob)
+    if (isExcelFile(current.value.fileName)) {
+      previewExcelHtml.value = await excelBlobToHtml(blob)
+    } else {
+      previewUrl.value = URL.createObjectURL(blob)
+    }
   } catch { previewError.value = '无法加载预览' } finally { previewLoading.value = false }
+}
+
+function resetPreview() {
+  if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
+  previewUrl.value = ''
+  previewExcelHtml.value = ''
+  previewError.value = ''
 }
 
 async function handleDownload(row) {
@@ -236,5 +256,31 @@ onMounted(fetchData)
   font-size: 18px;
   font-weight: 600;
   color: #333;
+}
+
+.excel-preview {
+  width: 100%;
+  max-height: 600px;
+  overflow: auto;
+  align-self: stretch;
+}
+
+.excel-preview :deep(table) {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.excel-preview :deep(th),
+.excel-preview :deep(td) {
+  padding: 8px 10px;
+  border: 1px solid #e4e7ed;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.excel-preview :deep(th) {
+  background: #f5f7fa;
+  font-weight: 600;
 }
 </style>

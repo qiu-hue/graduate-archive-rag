@@ -114,10 +114,12 @@
       </el-tabs>
     </el-card>
 
-    <el-dialog v-model="previewDialog" :title="previewFile?.fileName || '预览'" width="800px" top="5vh" @closed="previewUrl=''">
+    <el-dialog v-model="previewDialog" :title="previewFile?.fileName || '预览'" width="800px" top="5vh" @closed="resetPreview">
       <div v-loading="previewLoading" style="min-height:400px; display:flex; align-items:center; justify-content:center;">
         <iframe v-if="previewUrl && previewFile?.fileName?.toLowerCase().endsWith('.pdf')" :src="previewUrl" width="100%" height="600px" style="border:none;" />
         <img v-else-if="previewUrl && /\.(jpg|jpeg|png)$/i.test(previewFile?.fileName||'')" :src="previewUrl" style="max-width:100%; max-height:600px;" />
+        <div v-else-if="previewExcelHtml" class="excel-preview" v-html="previewExcelHtml" />
+        <span v-else-if="previewError" style="color:#999;">{{ previewError }}</span>
         <span v-else style="color:#999;">无法预览此格式</span>
       </div>
     </el-dialog>
@@ -132,6 +134,7 @@ import { getGradeList } from '@/api/grade'
 import { getRewardList } from '@/api/reward'
 import { downloadMaterial } from '@/api/material'
 import { ARCHIVE_STATUS, REVIEW_STATUS, STUDENT_STATUS } from '@/utils/constants'
+import { excelBlobToHtml, isExcelFile } from '@/utils/excelPreview'
 import { ArrowLeft, CircleCheckFilled, WarningFilled } from '@element-plus/icons-vue'
 
 const route = useRoute()
@@ -168,16 +171,34 @@ const previewDialog = ref(false)
 const previewFile = ref(null)
 const previewUrl = ref('')
 const previewLoading = ref(false)
+const previewExcelHtml = ref('')
+const previewError = ref('')
 
 async function handlePreview(row) {
   previewFile.value = row
   previewDialog.value = true
   previewLoading.value = true
+  previewError.value = ''
+  resetPreview()
   try {
     const blob = await downloadMaterial(row.id, true)
-    if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
-    previewUrl.value = URL.createObjectURL(blob)
-  } catch { /* ignore */ } finally { previewLoading.value = false }
+    if (isExcelFile(row.fileName)) {
+      previewExcelHtml.value = await excelBlobToHtml(blob)
+    } else {
+      previewUrl.value = URL.createObjectURL(blob)
+    }
+  } catch {
+    previewError.value = '无法加载预览'
+  } finally {
+    previewLoading.value = false
+  }
+}
+
+function resetPreview() {
+  if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
+  previewUrl.value = ''
+  previewExcelHtml.value = ''
+  previewError.value = ''
 }
 
 async function handleDownload(row) {
@@ -261,5 +282,31 @@ onMounted(async () => {
   font-size: 13px;
   color: #999;
   margin-top: 2px;
+}
+
+.excel-preview {
+  width: 100%;
+  max-height: 600px;
+  overflow: auto;
+  align-self: stretch;
+}
+
+.excel-preview :deep(table) {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.excel-preview :deep(th),
+.excel-preview :deep(td) {
+  padding: 8px 10px;
+  border: 1px solid #e4e7ed;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.excel-preview :deep(th) {
+  background: #f5f7fa;
+  font-weight: 600;
 }
 </style>
