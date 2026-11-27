@@ -35,12 +35,15 @@ public class MaterialService {
     private final UserMapper userMapper;
 
     public Page<MaterialVO> page(int page, int size, String materialType, String reviewStatus, String studentName,
-                                  String college, String sortField, String sortOrder) {
+                                  String studentNo, String college, String sortField, String sortOrder) {
         LambdaQueryWrapper<ArchiveMaterial> w = new LambdaQueryWrapper<>();
         if (StringUtils.hasText(materialType)) w.eq(ArchiveMaterial::getMaterialType, materialType);
         if (StringUtils.hasText(reviewStatus)) w.eq(ArchiveMaterial::getReviewStatus, reviewStatus);
         if (StringUtils.hasText(studentName)) {
             w.apply("student_id IN (SELECT id FROM students WHERE name LIKE {0})", "%" + studentName + "%");
+        }
+        if (StringUtils.hasText(studentNo)) {
+            w.apply("student_id IN (SELECT id FROM students WHERE student_no LIKE {0})", "%" + studentNo + "%");
         }
 
         String currentRole = SecurityUtils.getCurrentRole();

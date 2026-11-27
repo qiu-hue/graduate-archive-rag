@@ -29,6 +29,9 @@
         <el-form-item label="学生姓名">
           <el-input v-model="query.studentName" placeholder="搜索" clearable style="width:140px;" />
         </el-form-item>
+        <el-form-item label="学号">
+          <el-input v-model="query.studentNo" placeholder="搜索" clearable style="width:140px;" />
+        </el-form-item>
         <el-form-item label="学院" v-if="userStore.isAdmin || userStore.isArchivist">
           <el-select v-model="query.college" placeholder="全部" clearable style="width:140px;">
             <el-option v-for="c in colleges" :key="c" :label="c" :value="c" />
@@ -129,7 +132,7 @@ const reviewStage = ref(userStore.isAdmin || userStore.isArchivist ? 'final' : '
 const materialTypes = { '': '全部', ...MATERIAL_TYPES }
 const canReview = computed(() => userStore.isAdmin || userStore.isReviewer)
 
-const query = reactive({ materialType: '', studentName: '', college: '', page: 1, size: 50, sortField: 'createdAt', sortOrder: 'descending' })
+const query = reactive({ materialType: '', studentName: '', studentNo: '', college: '', page: 1, size: 50, sortField: 'createdAt', sortOrder: 'descending' })
 const colleges = ['计算机学院', '数学学院', '物理学院', '文学院', '化学学院']
 
 const reviewTag = s => REVIEW_STATUS_META[s]?.type || ''
@@ -155,7 +158,7 @@ onMounted(async () => {
 })
 
 function handleSearch() { query.page = 1; fetchData() }
-function handleReset() { query.materialType = ''; query.studentName = ''; handleSearch() }
+function handleReset() { query.materialType = ''; query.studentName = ''; query.studentNo = ''; handleSearch() }
 function handleSort({ prop, order }) { query.sortField = prop || 'createdAt'; query.sortOrder = order || 'descending'; fetchData() }
 function selectRow(row) { current.value = row; drawerVisible.value = true; returnVisible.value = false; returnReason.value = '' }
 function showReturnInput() { returnVisible.value = !returnVisible.value }

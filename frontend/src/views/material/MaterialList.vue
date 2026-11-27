@@ -25,6 +25,9 @@
         <el-form-item label="学生姓名">
           <el-input v-model="query.studentName" placeholder="请输入" clearable style="width: 160px;" />
         </el-form-item>
+        <el-form-item label="学号">
+          <el-input v-model="query.studentNo" placeholder="请输入" clearable style="width: 160px;" />
+        </el-form-item>
         <el-form-item label="学院" v-if="userStore.isAdmin || userStore.isArchivist">
           <el-select v-model="query.college" placeholder="全部" clearable style="width:140px;">
             <el-option v-for="c in colleges" :key="c" :label="c" :value="c" />
@@ -132,7 +135,7 @@ const total = ref(0)
 const drawerVisible = ref(false)
 const current = ref(null)
 
-const query = reactive({ materialType: '', reviewStatus: '', studentName: '', college: '', page: 1, size: 20, sortField: null, sortOrder: null })
+const query = reactive({ materialType: '', reviewStatus: '', studentName: '', studentNo: '', college: '', page: 1, size: 20, sortField: null, sortOrder: null })
 const colleges = ['计算机学院', '数学学院', '物理学院', '文学院', '化学学院']
 
 function handleSort({ prop, order }) { query.sortField = prop || null; query.sortOrder = order || null; fetchData() }
@@ -174,6 +177,7 @@ function handleReset() {
   query.materialType = ''
   query.reviewStatus = ''
   query.studentName = ''
+  query.studentNo = ''
   query.page = 1
   fetchData()
 }
