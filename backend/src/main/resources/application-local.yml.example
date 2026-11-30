@@ -1,6 +1,6 @@
 deepseek:
   enabled: true
-  api-key: "sk-8d8efc3cde4342f28495f7d8563c2760"
+  api-key: ""
   base-url: https://api.deepseek.com
   model: deepseek-v4-flash
   timeout-seconds: 30
