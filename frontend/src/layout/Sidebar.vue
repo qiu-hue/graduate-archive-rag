@@ -7,7 +7,7 @@
         <div class="logo-sub">Archive Platform</div>
       </div>
     </div>
-    <el-menu :default-active="$route.path" :collapse="false" background-color="transparent" text-color="#b8c7dc" active-text-color="#fff" router>
+    <el-menu :default-active="$route.path" :collapse="false" background-color="transparent" text-color="#b8c7dc" active-text-color="#fff" router @select="emit('navigate')">
       <el-menu-item index="/dashboard">
         <el-icon><Monitor /></el-icon>
         <span>仪表盘</span>
@@ -61,6 +61,7 @@
         </template>
         <el-menu-item index="/system/users">用户管理</el-menu-item>
         <el-menu-item index="/system/logs">系统日志</el-menu-item>
+        <el-menu-item index="/system/knowledge">知识库管理</el-menu-item>
       </el-sub-menu>
     </el-menu>
   </el-aside>
@@ -72,6 +73,7 @@ import { Document, Folder, Monitor, Promotion, Search, Setting, User } from '@el
 import { useUserStore } from '@/stores/userStore'
 import { ROLES } from '@/utils/constants'
 
+const emit = defineEmits(['navigate'])
 const userStore = useUserStore()
 
 const canViewStudents = computed(() => userStore.hasAnyRole([ROLES.ADMIN, ROLES.COUNSELOR, ROLES.REVIEWER, ROLES.ARCHIVIST]))

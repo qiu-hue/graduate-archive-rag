@@ -1,6 +1,6 @@
 # 毕业生档案管理系统 — 交接指南
 
-最后更新：2026-06-05
+最后更新：2026-11-06
 
 ---
 
@@ -16,8 +16,8 @@ cd graduate-archive-system
 ### 2. 初始化数据库
 
 ```bash
-mysql -u root -p11119999 -e "DROP DATABASE IF EXISTS graduate_archive; CREATE DATABASE graduate_archive DEFAULT CHARACTER SET utf8mb4 DEFAULT COLLATE utf8mb4_unicode_ci;"
-mysql -u root -p11119999 --default-character-set=utf8mb4 graduate_archive < backend/src/main/resources/init.sql
+mysql -u root -proot -e "DROP DATABASE IF EXISTS graduate_archive; CREATE DATABASE graduate_archive DEFAULT CHARACTER SET utf8mb4 DEFAULT COLLATE utf8mb4_unicode_ci;"
+mysql -u root -proot --default-character-set=utf8mb4 graduate_archive < backend/src/main/resources/init.sql
 ```
 
 > 如果报 ERROR 1050（表已存在），先执行第一行删库重建。如果报 ERROR 1067（Invalid default value），检查是否加了 `--default-character-set=utf8mb4`。
@@ -26,13 +26,24 @@ mysql -u root -p11119999 --default-character-set=utf8mb4 graduate_archive < back
 
 数据库确保已启动：`net start MySQL80`
 
-**终端 1 — 后端**（CMD，不要 PowerShell）：
+**终端 1 — Python RAG 语义检索**：
+```powershell
+cd graduate-archive-system/rag_service
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe scripts\build_index.py
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8001
+```
+
+第一次构建索引会下载 `BAAI/bge-small-zh-v1.5`。RAG 服务未启动时，普通业务功能仍可使用，但智能客服会提示检索服务不可用。
+
+**终端 2 — 后端**（CMD，不要 PowerShell）：
 ```bash
 cd graduate-archive-system/backend
 mvn spring-boot:run
 ```
 
-**终端 2 — 前端**（CMD，不要 PowerShell）：
+**终端 3 — 前端**（CMD，不要 PowerShell）：
 ```bash
 cd graduate-archive-system/frontend
 npx vite
@@ -125,10 +136,24 @@ PDF 均为最小合法 PDF（占位符，内容为空）。
 |------|------|
 | 前端 | Vue 3 + Element Plus + Vite，`localhost:5173` |
 | 后端 | Spring Boot 3.2 + MyBatis-Plus，`localhost:8080` |
-| 数据库 | MySQL 8.0，库名 `graduate_archive`，root 密码 `11119999` |
+| 语义检索 | Python FastAPI + BGE 向量检索 + BM25，`localhost:8001` |
+| 数据库 | MySQL 8.0，库名 `graduate_archive`；本地默认 `root/root`，Cloud Studio 使用 `root/11119999` |
 | 认证 | JWT（2h 过期），SecurityUtils 工具类可从 SecurityContext 取当前用户信息 |
 | 权限 | 三层校验：前端路由 meta.roles → @PreAuthorize 注解 → Service 层数据过滤 |
 | 重置密码 | admin 在用户管理页可重置他人密码；导入学生默认密码 `1` |
+
+### 知识库管理
+
+- 仅 `ADMIN` 可访问“系统管理 → 知识库管理”。
+- 支持文字型 PDF，单个文件上限 20MB、500 页、30 万字；扫描件需先 OCR。
+- 文档可设置适用角色、启用状态、生效时间和失效时间。
+- RAG 只读取“已启用且当前在有效期内”的文档。
+- 业务上使用“禁用”停止检索，不提供删除接口。
+- 已有数据库可执行以下升级脚本：
+
+```powershell
+mysql -u root -proot graduate_archive < backend/src/main/resources/db/upgrade_knowledge_documents.sql
+```
 
 ---
 
@@ -152,6 +177,15 @@ PDF 均为最小合法 PDF（占位符，内容为空）。
 | Claude | 新增 `test-files/` 和 `docs/` 目录入仓库 |
 | Claude | 推送 commit `0413176` |
 | | |
+
+### 2026-11-06
+
+| 操作人 | 改动 |
+|--------|------|
+| Codex | 新增 Python FastAPI 语义检索服务与 RAG 客服 |
+| Codex | 新增 ADMIN 知识库 PDF 管理、启停、有效期和索引重建 |
+| Codex | 新增 `knowledge_documents` 表及数据库升级脚本 |
+| Codex | 交接文档补充 RAG 启动、初始化和云端部署说明 |
 
 ### 模板（后续修改请复制此格式）
 

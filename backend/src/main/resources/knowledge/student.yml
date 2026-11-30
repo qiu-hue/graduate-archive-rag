@@ -1,0 +1,78 @@
+documents:
+  - id: student-required-archive-materials
+    title: 毕业生必需归档材料
+    section: 材料清单
+    roles: [STUDENT, ADMIN, COUNSELOR, REVIEWER, ARCHIVIST]
+    module: material
+    route: /search
+    keywords: [必需材料, 毕业生登记表, 体检表, 实习报告, 成绩单, 缺什么]
+    content: |
+      系统当前把毕业生登记表、体检表、实习报告和成绩单四项材料作为必需归档材料。
+      每项材料必须完成上传、学院初审和档案馆终审，终审通过后状态才会变成已归档。
+      四项必需材料全部归档后，学生档案状态才会自动变成已归档。奖励证书、处分文件
+      和其他材料属于可选材料，不计入这四项必需材料的完整度计算。
+
+  - id: student-archive-status
+    title: 查看本人档案状态和缺失材料
+    section: 档案进度
+    roles: [STUDENT]
+    module: dashboard
+    route: /dashboard
+    keywords: [档案状态, 档案完整度, 缺失材料, 未归档, 进度]
+    content: |
+      毕业生登录后可以在仪表盘查看本人档案状态、已归档材料数量和缺失材料。
+      未归档表示四项必需材料尚未全部终审通过。系统会把未上传、待审核、初审通过
+      和已退回的材料都视为尚未完成归档。学生不能自行上传或修改归档材料，
+      应联系辅导员补交、替换材料，或查看材料被退回的具体原因。
+
+  - id: student-transfer-conditions
+    title: 学生申请调档的条件
+    section: 申请条件
+    roles: [STUDENT, ADMIN, ARCHIVIST]
+    module: transfer
+    route: /transfer/apply
+    keywords: [调档, 档案转递, 申请条件, 不能申请, 未归档]
+    content: |
+      毕业生只有在本人档案状态为已归档后，才能提交调档申请。如果系统提示档案未归档，
+      应先确认毕业生登记表、体检表、实习报告和成绩单是否全部终审通过。
+      只要还有一项材料未上传、待审核、初审通过或已退回，系统就会拒绝提交调档申请。
+      学生不能通过重新进入页面或重复点击提交绕过该条件。
+
+  - id: student-transfer-application
+    title: 提交调档申请
+    section: 操作步骤
+    roles: [STUDENT, ADMIN]
+    module: transfer
+    route: /transfer/apply
+    keywords: [提交调档, 接收单位, 联系人, 联系电话, 证明材料, 调档函]
+    content: |
+      档案已归档后，进入转递管理中的调档申请页面，填写接收单位名称、接收地址、
+      联系人、联系电话，并按页面要求上传接收单位证明材料。提交前应核对单位名称和
+      地址，避免档案寄送错误。提交成功后申请状态为待审核，学生不能直接进入整理或寄出环节。
+      如果需要修改接收信息，应确认系统当前状态是否允许修改。
+
+  - id: student-transfer-progress
+    title: 查看调档和转递进度
+    section: 状态说明
+    roles: [STUDENT, ADMIN, ARCHIVIST]
+    module: transfer
+    route: /transfer
+    keywords: [调档进度, 待审核, 审核通过, 整理中, 已寄出, 已签收, 快递]
+    content: |
+      调档申请提交后依次可能经过待审核、审核通过、整理中、已寄出和已签收五个状态。
+      待审核表示档案馆尚未处理申请；审核通过表示申请已被接受；整理中表示工作人员正在
+      整理档案；已寄出时会记录快递公司和快递单号；确认签收后状态变为已签收。
+      毕业生可以在转递记录中查看本人申请和最新进度。
+
+  - id: student-ai-resume
+    title: 我的简历功能
+    section: 使用说明
+    roles: [STUDENT]
+    module: resume
+    route: /resume
+    keywords: [简历, AI, 生成简历, 头像, 下载简历]
+    content: |
+      我的简历页面会根据本人课程成绩、奖励和归档材料生成简历内容，并允许上传头像和
+      下载 Word 简历。简历只使用当前学生本人的数据，不会读取其他学生信息。
+      如果简历内容为空，应先检查成绩、奖励和材料是否已录入。AI 生成失败时系统会使用
+      本地规则生成基础内容，页面仍可继续预览和下载。

@@ -1,0 +1,39 @@
+documents:
+  - id: reviewer-initial-review
+    title: 学院初审操作
+    section: 初审职责
+    roles: [REVIEWER, ADMIN]
+    module: material
+    route: /materials/review
+    keywords: [学院初审, 初审, 通过, 退回, 本学院, 格式完整性]
+    content: |
+      学院审核人员只能初审本学院学生提交的待审核材料。初审重点检查材料类型是否正确、
+      文件能否正常打开、基本内容和签章是否完整。确认无误后选择通过，材料状态变为初审通过，
+      并进入档案馆终审队列。如果材料有问题，应选择退回并填写具体原因，
+      不能只写材料不完整，应说明缺少哪些内容或哪一页无法辨认。
+
+  - id: reviewer-returned-material
+    title: 材料退回后的处理流程
+    section: 退回与重传
+    roles: [REVIEWER, COUNSELOR, ADMIN]
+    module: material
+    route: /materials/review
+    keywords: [已退回, 退回原因, 重新上传, 重走初审, 终审]
+    content: |
+      材料被初审或终审退回后，状态变为已退回，辅导员可以根据退回意见重新上传。
+      重传会替换旧文件并把状态重置为待审核。材料必须重新经过学院初审和档案馆终审，
+      不能从已退回状态直接跳到已归档。审核人员应查看新文件和历次审核意见，
+      确认上次指出的问题已经修复后再通过。
+
+  - id: reviewer-final-review-difference
+    title: 初审和终审的区别
+    section: 两级审核
+    roles: [ALL]
+    module: material
+    route: /materials/review
+    keywords: [初审, 终审, 区别, 学院审核, 档案馆审核, 两级审核]
+    content: |
+      学院初审由学院审核人员执行，范围仅限本学院，重点检查材料是否齐全、格式是否可读、
+      基本内容和签章是否完整。档案馆终审由档案馆工作人员执行，范围覆盖全校，
+      重点检查归档规范、材料类型和最终归档要求。只有终审通过后材料才会变为已归档；
+      初审通过只表示材料进入终审队列，不代表已经完成归档。

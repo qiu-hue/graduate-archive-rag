@@ -114,6 +114,12 @@ const routes = [
         name: 'LogManage',
         component: () => import('@/views/system/LogManage.vue'),
         meta: { title: '系统日志', roles: ['ADMIN'] }
+      },
+      {
+        path: 'system/knowledge',
+        name: 'KnowledgeManage',
+        component: () => import('@/views/system/KnowledgeManage.vue'),
+        meta: { title: '知识库管理', roles: ['ADMIN'] }
       }
     ]
   },

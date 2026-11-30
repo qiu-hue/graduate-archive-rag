@@ -1,0 +1,39 @@
+documents:
+  - id: archivist-final-review
+    title: 档案馆终审和自动归档
+    section: 终审规则
+    roles: [ARCHIVIST, ADMIN]
+    module: material
+    route: /materials/review
+    keywords: [档案馆终审, 终审, 自动归档, 已归档, 四项材料]
+    content: |
+      档案馆工作人员可以查看全校初审通过的材料并进行终审。终审通过后材料状态直接变为
+      已归档，同时记录终审人和终审时间。系统会检查该学生的毕业生登记表、体检表、
+      实习报告和成绩单四项必需材料是否全部归档，只有四项都完成才把学生档案状态更新为已归档。
+      终审退回时必须填写具体原因，让辅导员能够准确补正。
+
+  - id: archivist-transfer-processing
+    title: 档案馆处理调档申请
+    section: 转递流程
+    roles: [ARCHIVIST, ADMIN]
+    module: transfer
+    route: /transfer
+    keywords: [调档审核, 整理中, 已寄出, 快递单号, 确认签收, 调档函]
+    content: |
+      调档申请提交后由档案馆处理。工作人员先审核申请，审核通过后进入整理中状态；
+      档案整理完成后录入快递公司和快递单号并标记为已寄出；接收单位确认后执行签收，
+      状态变为已签收。各步骤有先后顺序，未审核通过不能直接整理，未进入整理中不能寄出，
+      未寄出不能签收。确需打印调档函时，应在调档函页面核对学生和接收单位信息。
+
+  - id: archivist-transfer-exception
+    title: 调档申请无法继续处理
+    section: 常见原因
+    roles: [ARCHIVIST, ADMIN]
+    module: transfer
+    route: /transfer
+    keywords: [不能整理, 不能寄出, 不能签收, 状态不对, 调档异常]
+    content: |
+      转递处理按钮是否可用取决于当前状态。待审核只能执行审核，审核通过后只能开始整理，
+      整理中才能录入快递信息并寄出，已寄出后才能确认签收。如果按钮不可用或系统提示状态错误，
+      应先刷新列表查看最新状态，避免多人同时操作造成状态已变化。还要确认该记录没有被退回，
+      并核对快递单号、接收单位和签收信息是否完整。

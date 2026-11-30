@@ -1,0 +1,64 @@
+documents:
+  - id: counselor-college-scope
+    title: 辅导员的学院数据范围
+    section: 权限说明
+    roles: [COUNSELOR]
+    module: account
+    route: /students
+    keywords: [本学院, 跨学院, 权限不足, 看不到学生]
+    content: |
+      辅导员只能查看和操作本人所属学院的学生、成绩、奖惩和档案材料。
+      如果学生列表为空或无法选择某个学生，应先确认该学生是否属于当前账号的学院。
+      上传材料、批量上传和成绩导入都会校验学生学院，跨学院操作会被系统拒绝。
+      这类提示不是文件格式问题，需要联系管理员核对账号学院或学生学院信息。
+
+  - id: counselor-grade-import
+    title: 辅导员导入成绩
+    section: 操作步骤
+    roles: [COUNSELOR, ADMIN]
+    module: grade
+    route: /grades/import
+    keywords: [成绩导入, Excel, 学号不存在, 重复课程, 成绩单]
+    content: |
+      辅导员进入成绩导入页面后，使用模板填写学号、课程名称、课程代码、课程性质、
+      成绩、学分、考试类型、学年和学期，再上传 Excel 进行预览。系统只允许导入本学院学生，
+      并会跳过不存在的学号、跨学院学生和同一学生的重复课程。成绩导入成功后，
+      系统会为相关学生生成或更新成绩单材料，并让成绩单进入待审核流程。
+
+  - id: counselor-material-upload
+    title: 辅导员上传档案材料
+    section: 操作步骤
+    roles: [COUNSELOR, ADMIN]
+    module: material
+    route: /materials/upload
+    keywords: [上传材料, 文件格式, 20MB, 跨学院, 必修材料]
+    content: |
+      辅导员进入材料管理并选择上传材料，先选择本学院学生，再选择材料类型并上传文件。
+      系统支持 PDF、JPG、JPEG、PNG 和 XLSX，单个文件最大 20MB。上传成功后材料状态为待审核，
+      需要经过学院初审和档案馆终审。辅导员不能代替审核人员直接修改审核结果，
+      也不能上传非本学院学生的材料。
+
+  - id: counselor-batch-upload
+    title: 批量上传材料和退回重传
+    section: 替换规则
+    roles: [COUNSELOR, ADMIN]
+    module: material
+    route: /materials/batch-upload
+    keywords: [批量上传, 已退回, 重新上传, 覆盖, 跳过]
+    content: |
+      批量上传页面会根据学号和材料类型匹配学生与文件。已退回的材料可以重新上传，
+      系统会用新文件替换旧文件并把状态重置为待审核，不需要先删除材料记录。
+      已经待审核、初审通过或已归档的材料不会被普通重传覆盖，通常会提示已存在并跳过。
+      如果文件没有匹配成功，应检查文件名中的学号、材料类型和本学院学生范围。
+
+  - id: counselor-reward-entry
+    title: 辅导员录入奖惩记录
+    section: 操作说明
+    roles: [COUNSELOR, ADMIN]
+    module: reward
+    route: /rewards/entry
+    keywords: [奖励, 处分, 奖惩录入, 已归档, 不能修改]
+    content: |
+      辅导员可以在奖惩录入页面为本学院学生新增奖励或处分记录。
+      奖励会出现在学生简历等功能中。学生档案归档后，奖惩记录应视为归档数据，
+      不应继续随意修改或删除。如果页面限制编辑，应先核对学生的档案状态和当前账号权限。

@@ -1,6 +1,15 @@
 <template>
   <el-header height="var(--navbar-height)" class="navbar">
     <div class="navbar-left">
+      <button
+        type="button"
+        class="mobile-menu-toggle"
+        aria-label="打开功能菜单"
+        :aria-expanded="menuOpen"
+        @click="emit('toggle-menu')"
+      >
+        <el-icon :size="22"><Menu /></el-icon>
+      </button>
       <div class="title-group">
         <div class="navbar-title" @click="$router.push('/dashboard')">毕业生档案管理系统</div>
         <div class="navbar-subtitle">Graduate Archive Management System</div>
@@ -39,8 +48,11 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { ArrowDown, Bell } from '@element-plus/icons-vue'
+import { ArrowDown, Bell, Menu } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/userStore'
+
+defineProps({ menuOpen: Boolean })
+const emit = defineEmits(['toggle-menu'])
 
 const router = useRouter()
 const userStore = useUserStore()
@@ -127,5 +139,53 @@ function handleChangePassword() {
 
 .user-text small {
   color: var(--text-secondary);
+}
+.navbar-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.mobile-menu-toggle {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .navbar {
+    padding: 0 8px;
+    gap: 4px;
+  }
+
+  .mobile-menu-toggle {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    flex: 0 0 auto;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #123855;
+  }
+
+  .navbar-title {
+    font-size: 15px;
+    overflow-wrap: anywhere;
+  }
+
+  .navbar-right {
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  .user-entry {
+    padding: 4px;
+    gap: 2px;
+  }
+
+  .user-text, .navbar-subtitle {
+    display: none;
+  }
 }
 </style>

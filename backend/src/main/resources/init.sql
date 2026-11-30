@@ -198,6 +198,25 @@ CREATE TABLE notifications (
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) COMMENT '系统通知表';
 
+-- 12. 智能客服知识文档表
+CREATE TABLE knowledge_documents (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    title VARCHAR(200) NOT NULL,
+    file_name VARCHAR(255) NOT NULL,
+    file_path VARCHAR(500) NOT NULL,
+    file_size BIGINT NOT NULL,
+    content_text LONGTEXT NOT NULL COMMENT 'PDF提取的纯文本，供RAG切片检索',
+    roles VARCHAR(200) NOT NULL DEFAULT 'ALL' COMMENT 'ALL或逗号分隔的角色编码',
+    status VARCHAR(20) NOT NULL DEFAULT 'ENABLED' COMMENT 'ENABLED/DISABLED',
+    effective_at DATETIME NULL COMMENT '为空表示立即生效',
+    expires_at DATETIME NULL COMMENT '为空表示长期有效',
+    upload_user_id BIGINT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME ON UPDATE CURRENT_TIMESTAMP,
+    KEY idx_knowledge_status (status),
+    KEY idx_knowledge_expiry (effective_at, expires_at)
+) COMMENT '智能客服知识文档表';
+
 -- ============ 预设数据 ============
 
 INSERT INTO roles (role_name, role_code, description, permissions, is_preset) VALUES

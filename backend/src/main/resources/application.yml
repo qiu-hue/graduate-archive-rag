@@ -8,7 +8,7 @@ spring:
   datasource:
     url: jdbc:mysql://localhost:3306/graduate_archive?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai&createDatabaseIfNotExist=true
     username: root
-    password: 11119999
+    password: root
     driver-class-name: com.mysql.cj.jdbc.Driver
 
   servlet:
@@ -46,6 +46,13 @@ deepseek:
   base-url: ${DEEPSEEK_BASE_URL:https://api.deepseek.com}
   model: ${DEEPSEEK_MODEL:deepseek-v4-flash}
   timeout-seconds: ${DEEPSEEK_TIMEOUT_SECONDS:30}
+
+rag:
+  enabled: ${RAG_ENABLED:true}
+  base-url: ${RAG_BASE_URL:http://127.0.0.1:8001}
+  timeout-seconds: ${RAG_TIMEOUT_SECONDS:15}
+  top-k: ${RAG_TOP_K:6}
+  min-confidence: ${RAG_MIN_CONFIDENCE:0.35}
 
 logging:
   level:

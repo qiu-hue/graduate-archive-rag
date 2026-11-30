@@ -49,3 +49,11 @@ ports.txt
 proxy.txt
 terminal-test.txt
 core.*
+
+# === Python RAG service ===
+rag_service/.venv/
+rag_service/.model_cache/
+rag_service/index/*.npy
+__pycache__/
+*.py[cod]
+.pytest_cache/

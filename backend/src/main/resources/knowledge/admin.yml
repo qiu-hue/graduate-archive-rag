@@ -1,0 +1,52 @@
+documents:
+  - id: admin-student-import
+    title: 教务处导入学生信息
+    section: 操作步骤
+    roles: [ADMIN]
+    module: student
+    route: /students/import
+    keywords: [学生导入, Excel, 学号, 账号, 默认密码]
+    content: |
+      教务处管理员进入学生导入页面，先下载模板并按列填写学生基础信息，再上传 Excel 预览。
+      系统会检查学号、姓名和学院等必填字段，确认后执行导入。导入会创建学生档案，
+      并为学生生成登录账号。学号和姓名应与学校基础数据一致，避免后续注册、成绩导入和
+      材料匹配失败。导入结果中的失败数量应结合失败明细逐条处理。
+
+  - id: admin-student-not-found
+    title: 学生导入后查不到
+    section: 常见原因
+    roles: [ADMIN, COUNSELOR, REVIEWER]
+    module: student
+    route: /students
+    keywords: [导入后查不到, 学生查不到, 学号, 学院筛选, 导入失败]
+    content: |
+      学生导入后查不到时，先查看导入结果是否真正成功，以及失败明细中学号是否为空、
+      是否重复或格式错误。再检查学生列表中的姓名、学号和学院筛选条件，清空筛选后重新查询。
+      辅导员和学院审核人员只能看到本学院学生，若学生属于其他学院，当前账号看不到属于正常权限限制。
+      确认导入成功且筛选正确仍查不到时，应检查数据库连接和导入日志。
+
+  - id: admin-user-management
+    title: 用户和角色管理
+    section: 权限维护
+    roles: [ADMIN]
+    module: user
+    route: /system/users
+    keywords: [用户管理, 角色, 禁用, 学院, 账号]
+    content: |
+      教务处管理员可以在用户管理中维护账号状态和角色。辅导员和学院审核人员的学院信息
+      必须与学生所属学院匹配，否则会出现列表为空、跨学院提示或无法审核的问题。
+      禁用账号会阻止用户继续登录，不应把禁用当作修改密码。涉及账号权限调整时应先核对
+      用户真实职责，再变更角色，避免把档案馆或管理员权限分配给普通业务人员。
+
+  - id: admin-system-logs
+    title: 系统日志排查
+    section: 日志用途
+    roles: [ADMIN]
+    module: log
+    route: /system/logs
+    keywords: [系统日志, 操作记录, 导入失败, 审核记录, 排查]
+    content: |
+      系统日志用于记录登录和主要业务操作，可帮助排查学生导入、材料上传、审核和转递问题。
+      日志不能替代业务数据本身，排查时应结合学生、材料和转递页面的当前状态一起判断。
+      日志中不应写入完整密码、API Key、JWT 或其他敏感凭据。如果日志提示数据库异常，
+      应检查后端服务和数据库连接，而不是重复提交业务操作。

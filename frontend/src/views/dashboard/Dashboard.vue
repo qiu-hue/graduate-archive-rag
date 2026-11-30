@@ -12,7 +12,7 @@
     </div>
 
     <el-row :gutter="16" style="margin-bottom: 18px;">
-      <el-col :span="6" v-for="card in statsCards" :key="card.label">
+      <el-col :span="6" :xs="12" class="dashboard-stat" v-for="card in statsCards" :key="card.label">
         <el-card shadow="never" class="stat-card" v-loading="loading">
           <div class="stat-value" :style="{ color: card.color || '#333' }">{{ card.value }}</div>
           <div class="stat-label">{{ card.label }}</div>
@@ -45,7 +45,7 @@
     </el-row>
 
     <el-row v-if="dashboardCharts.length" :gutter="16" style="margin-bottom: 16px;">
-      <el-col v-for="chart in dashboardCharts" :key="chart.key" :span="chartColSpan" style="margin-bottom: 16px;">
+      <el-col v-for="chart in dashboardCharts" :key="chart.key" :span="chartColSpan" :xs="24" style="margin-bottom: 16px;">
         <el-card shadow="never" class="chart-card" v-loading="analyticsLoading">
           <template #header><span style="font-weight: 600;">{{ chart.title }}</span></template>
           <div class="bar-list">
@@ -66,7 +66,7 @@
     </el-row>
 
     <el-row :gutter="16">
-      <el-col :span="12">
+      <el-col :span="12" :xs="24">
         <el-card shadow="never" class="work-card">
           <template #header><span style="font-weight: 600;">待办预警</span></template>
           <div v-loading="todoLoading">
@@ -81,7 +81,7 @@
         </el-card>
       </el-col>
 
-      <el-col :span="12">
+      <el-col :span="12" :xs="24">
         <el-card shadow="never" class="work-card">
           <template #header><span style="font-weight: 600;">快捷操作</span></template>
           <el-row :gutter="12">
@@ -434,5 +434,17 @@ onMounted(() => {
   height: 56px;
   justify-content: flex-start;
   gap: 8px;
+}
+@media (max-width: 768px) {
+  .dashboard-hero {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 16px;
+  }
+
+  .dashboard-stat, .work-card {
+    margin-bottom: 10px;
+  }
 }
 </style>
