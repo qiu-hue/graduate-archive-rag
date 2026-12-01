@@ -10,6 +10,19 @@
 | `frontend/` | Vue 3、Vite、Element Plus、Pinia。提供学生端与管理端页面。 |
 | `rag_service/` | Python、FastAPI、FastEmbed、BGE、BM25。负责知识索引构建和混合检索。 |
 
+## 在线演示
+
+[打开在线演示](https://web-production-4498f545.up.railway.app/login)
+
+| 登录项 | 值 |
+| --- | --- |
+| 学生演示账号 | student1 |
+| 演示密码 | g1fHMowSPg1NSDk5ePuR |
+
+登录后可以查看个人档案和归档进度、向智能助手查询调档规则，以及下载 Word 简历。可以试问「学生申请调档需要满足什么条件？」
+
+演示使用示例档案。智能助手展示知识库检索结果，简历由本地规则生成。
+
 ## 本地启动（Windows PowerShell）
 
 准备 JDK 17、Maven、MySQL 8.0、Python 3.12，以及 Node.js 20.19+（20.x）或 22.12+。启动 MySQL，并在项目根目录执行下列命令。
